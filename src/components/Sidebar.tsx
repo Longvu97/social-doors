@@ -1,0 +1,80 @@
+'use client'
+
+import { ReactNode, useState } from 'react';
+import { Button, ConfigProvider, Layout, Menu } from 'antd';
+import { usePathname } from 'next/navigation';
+
+import { SIDEBAR } from '@/const/settings';
+import Image from 'next/image';
+import { Header } from 'antd/es/layout/layout';
+import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
+
+const { Sider, Content } = Layout;
+
+type SideBarProps = {
+  children: ReactNode;
+};
+
+export default function SideBar({ children }: SideBarProps) {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+
+  return (
+    <ConfigProvider
+      theme={{
+        components: {
+          Button: {
+            defaultHoverColor: '#ffff',
+            defaultHoverBorderColor: '#ffff'
+          },
+          Menu: {
+            itemSelectedBg: '#fb8159',
+            itemSelectedColor: '#f2e8df'
+          }
+        }
+      }}
+    >
+      <Layout style={{ minHeight: '100vh' }}>
+        <Sider
+          collapsed={collapsed}
+          width={220} 
+          style={{ minHeight: '100vh', background: '#fff' }}
+        >
+          <div
+            className="logo-container"
+            style={{
+              width: '100%',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              marginBottom: 24,
+            }}
+          >
+            <Image src='/logos/logo.png' alt='social-doors-logo' width={150} height={150}/>
+          </div>
+          <Menu
+            mode="inline"
+            items={SIDEBAR}
+            style={{ borderRight: 0, background: '#fff' }}
+            selectedKeys={[pathname]}
+          />
+        </Sider>
+        <Layout>
+          <Header style={{ padding: 0, background: '#fff' }}>
+            <Button
+              type="text"
+              icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              onClick={() => setCollapsed(!collapsed)}
+              style={{
+                fontSize: '16px',
+                width: 64,
+                height: 64,
+              }}
+            />
+          </Header>
+          <Content>{children}</Content>
+        </Layout>
+      </Layout>
+    </ConfigProvider>
+  );
+}

@@ -9,17 +9,27 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@ant-design/icons": "5.x",
+    "@ant-design/nextjs-registry": "^1.2.0",
+    "@ant-design/v5-patch-for-react-19": "^1.0.3",
+    "antd": "^5.28.1",
+    "dayjs": "^1.11.19",
+    "lodash.uniqby": "^4.7.0",
+    "lodash.upperfirst": "^4.3.1",
+    "mongoose": "^8.19.4",
+    "next": "16.0.1",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "next": "16.0.1"
+    "zod": "^4.1.13"
   },
   "devDependencies": {
-    "babel-plugin-react-compiler": "1.0.0",
-    "typescript": "^5",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "babel-plugin-react-compiler": "1.0.0",
+    "baseline-browser-mapping": "^2.8.32",
     "eslint": "^9",
-    "eslint-config-next": "16.0.1"
+    "eslint-config-next": "16.0.1",
+    "typescript": "^5"
   }
 }

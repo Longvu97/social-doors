@@ -1,0 +1,80 @@
+'use client';
+
+import { Suspense } from 'react';
+import { Space, Table } from 'antd';
+import type { TableProps } from 'antd';
+import { EditOutlined, ExportOutlined, FacebookFilled } from '@ant-design/icons';
+
+import { ConnectorType } from '@/const/settings';
+
+import ButtonModal from '../../../components/Button/Modal';
+import ConnectorForm from '../Forms/ConnectorForm';
+import AvatarConnector from '@/components/AvatarConnector';
+
+
+type ConnectorListProps = {
+  data: ConnectorType[];
+  loading?: boolean;
+};
+
+export default function ConnectorList({ data = [], loading = false }: ConnectorListProps) {
+    const columns: TableProps<ConnectorType>['columns'] = [
+      {
+        title: 'Name',
+        dataIndex: 'name',
+        key: 'name',
+        render: (_, record) => {
+          return (
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <AvatarConnector
+                icon={<FacebookFilled />}
+                connector={record}
+              />
+              <a
+                href={`https://www.facebook.com/profile.php?id=${record.socialId}`}
+                data-test-id="name"
+                style={{ marginLeft: 20, color: 'black' }}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {record.name}
+                {' '}
+                <ExportOutlined />
+              </a>
+            </div>
+          )
+        }
+      }, {
+        title: 'Status',
+        dataIndex: 'status',
+        key: 'status',
+      }, {
+        title: 'Action',
+        key: 'action',
+        render: (_, record) => (
+          <Space size="middle">
+            <ButtonModal
+              label={(<EditOutlined />)}
+              content={(
+                <Suspense fallback={<div>Loading...</div>}>
+                  <ConnectorForm subtype={record.subtype} connector={record}/>
+                </Suspense>
+              )}
+              title={`Add ${record.subtype}`}
+            />
+          </Space>
+        ),
+      },
+    ];
+ 
+  return (
+    <Table<ConnectorType>
+      style={{ width: '100%' }}
+      columns={columns}
+      dataSource={data}
+      rowKey='id'
+      loading={loading}
+      scroll={{ y: 650 }}
+    />
+  );
+}
