@@ -6,7 +6,11 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000
 export const FACEBOOK_URL = 'https://graph.facebook.com';
 export const FACEBOOK_API_VERSION = 'v24.0';
 
+export const ENV = process.env.ENV || 'dev';
+
 export type SUPPORT_CONNECTOR = 'facebook' | 'threads';
+
+export const AWS_REGION = process.env.AWS_REGION;
 
 type BaseSidebarItem = {
   key: string;

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const COLLECTION: string = process.env.COLLECTION as string;
+import { ENV } from "@/const/settings";
 
 const entitySchema = new mongoose.Schema({
   type: {
@@ -10,11 +10,11 @@ const entitySchema = new mongoose.Schema({
 }, {
   strict: false,
   timestamps: true,
-  collection: COLLECTION,
+  collection: ENV,
 });
 
 entitySchema.index({ type: 1 });
 
-const Entity = mongoose.models[COLLECTION] || mongoose.model(COLLECTION, entitySchema);
+const Entity = mongoose.models[ENV] || mongoose.model(ENV, entitySchema);
 
 export default Entity;

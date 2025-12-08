@@ -12,6 +12,8 @@
     "@ant-design/icons": "5.x",
     "@ant-design/nextjs-registry": "^1.2.0",
     "@ant-design/v5-patch-for-react-19": "^1.0.3",
+    "@aws-sdk/client-s3": "^3.943.0",
+    "@aws-sdk/client-sts": "^3.943.0",
     "antd": "^5.28.1",
     "dayjs": "^1.11.19",
     "lodash.debounce": "^4.0.8",
@@ -21,6 +23,7 @@
     "next": "16.0.1",
     "react": "19.2.0",
     "react-dom": "19.2.0",
+    "uuid": "^13.0.0",
     "zod": "^4.1.13"
   },
   "devDependencies": {

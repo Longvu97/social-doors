@@ -6,12 +6,15 @@ import { Col, Input, Row, Typography, Upload, Button, message, Space, DatePicker
 import React, { useCallback, useMemo, useState } from "react";
 import dayjs, { Dayjs } from "dayjs";
 import upperfirst from 'lodash.upperfirst';
-import debounce from 'lodash.debounce';
+import { v4 as uuidv4 } from 'uuid';
 
 import ListFiles from "./listFile";
-import { ConnectorType, SUPPORT_CONNECTOR } from "@/const/settings";
+import { ConnectorType, ENV, SUPPORT_CONNECTOR } from "@/const/settings";
 import AvatarConnector from "@/components/AvatarConnector";
 import { CONNECTORS } from "@/app/connectors/const";
+import { mutatePost } from "@/actions/post";
+import { s3Client } from "@/app/lib/s3Client";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
 
 const { TextArea } = Input;
 const { Dragger } = Upload;
@@ -73,8 +76,7 @@ ListConnector.displayName = 'ListConnector';
 
 type DescConnectorType = { value: SUPPORT_CONNECTOR | 'all', label: React.ReactNode | string };
 type DescConnector = { value: string, label: React.ReactNode | string };
-type DescriptionByType = Record<SUPPORT_CONNECTOR, string>;
-type DescriptionByConnector = Record<string, string>;
+type CustomDescriptionType = Record<SUPPORT_CONNECTOR | string, string>;
 
 export default function CreatePostView({ connectors }: { connectors: ConnectorType[] }) {
   const currentDate: Dayjs = dayjs();
@@ -89,7 +91,7 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
   
   // states about description
   const [description, setDescription] = useState<string>('');
-  const [descriptionByFollow, setDescriptionByFollow] = useState<DescriptionByType | DescriptionByConnector>();
+  const [descriptionByFollow, setDescriptionByFollow] = useState<CustomDescriptionType>();
   const [descriptionFollow, setDescriptionFollow] = useState<string>('none');
   const [selectedFollowDes, setSelectedFollowDes] = useState<{ type: string; values: string[] }>({ type: '', values: [] });
   const [cusDescription, setCusDescription] = useState<string>('');
@@ -233,23 +235,60 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
     });
 
     setDescriptionByFollow(descriptionMaps);
-  }
+  }  
 
-  console.log({ descriptionByFollow });
-  
+  const onFinish = async ({ isSchedule }: { isSchedule: boolean }) => {
+    // TODO: replace with actual authenticated user id when auth is wired
+    const userId = 'longvu97';
 
-  const onFinish = ({ isSchedule }: { isSchedule?: boolean }) => {
-    /*
-      selectedConnectors
-      all description
-      connector description
-      account social description
-      files
-      datetime schedule
-    */
-
-    // const selectedConnectorIds = selectedConnectors.map(({ id }) => id);
+    const response = await fetch(`/api/s3-credentials?userId=${userId}`, { next: { revalidate: 3600 }});
+    const creds = await response.json();
+    const s3 = s3Client(creds);
     
+    const uploadId = uuidv4();
+
+    const filenames: string[] = fileList.map(({ name }) => name);
+    await Promise.all(fileList.map(async ({ name, originFileObj, type }) => {
+      const path = `${userId}/${uploadId}/${name}`;
+
+      const arrayBuffer = originFileObj ? await originFileObj.arrayBuffer() : undefined;
+
+      if (!arrayBuffer) return;
+
+      const body = new Uint8Array(arrayBuffer);
+
+      const uploadParams = new PutObjectCommand({
+        Bucket: `social-doors-post-${ENV}`,
+        Key: path,
+        Body: body,
+        ContentType: type,
+      });
+
+      try {
+        await s3.send(uploadParams);
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'ExpiredToken') {
+          console.log('Your upload session has expired. Please refresh and try again.');
+        } else if (err instanceof Error) {
+          console.log('Upload failed: ' + (err.message || 'Unknown error'));
+        } else {
+          console.log('Upload failed due to an unknown error');
+        }
+        throw err;
+      }
+    }));
+    
+    const payload = {
+      connectorIds: selectedConnectors.map(({ id }) => id),
+      description,
+      customDescriptions: descriptionByFollow,
+      schedule: isSchedule && dateTimeSchedule ? dateTimeSchedule.format('YYYY-MM-DD HH:mm') : undefined,
+      files: filenames,
+      isSchedule,
+      uploadId,
+    };
+
+    await mutatePost(payload);
   }
 
   return (
@@ -301,10 +340,7 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
                   placeholder="Select follow"
                   showSearch
                   style={{ width: 130 }}
-                  onChange={(value) => {
-                    setCusDescription(description);
-                    setDescriptionFollow(value)
-                  }}
+                  onChange={(value) => setDescriptionFollow(value)}
                   options={descriptionFollowOptions}
                 />
               </Col>
@@ -384,7 +420,7 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
             <Button
               disabled={!!isDisabledPost}
               style={{ backgroundColor: '#f2e8df', color: '#fb8159'}}
-              onClick={() => onFinish({})}
+              onClick={() => onFinish({ isSchedule: false })}
             >
               Post Now
             </Button>
