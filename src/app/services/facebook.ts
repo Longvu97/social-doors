@@ -42,7 +42,7 @@ declare global {
   }
 }
 
-const SCOPES = 'email,public_profile,pages_show_list';
+const SCOPES = 'email,public_profile,pages_show_list,pages_manage_posts,pages_read_engagement';
 
 /**
  * Retrieves the list of Facebook Pages managed by the user.

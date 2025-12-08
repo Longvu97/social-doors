@@ -110,6 +110,7 @@ export default function ConnectorForm({
         if (!fbCreds) {
           throw new Error('No Facebook credentials obtained.');
         }
+
         credentials = fbCreds;
       }
 

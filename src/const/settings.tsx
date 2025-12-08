@@ -12,6 +12,22 @@ export type SUPPORT_CONNECTOR = 'facebook' | 'threads';
 
 export const AWS_REGION = process.env.AWS_REGION;
 
+export const SUPPORT_IMAGES = [
+  'image/png',
+  'image/jpeg',
+];
+
+export const SUPPORT_VIDEOS = [
+  'video/mov',
+  'video/mpeg',
+  'video/mp4',
+  'video/mpg',
+  'video/avi',
+  'video/wmv',
+  'video/mpegps',
+  'video/flv',
+];
+
 type BaseSidebarItem = {
   key: string;
   label: React.ReactNode;

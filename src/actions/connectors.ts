@@ -48,7 +48,7 @@ export async function mutateConnector(payload: ConnectorPayload) {
           status: CONNECTOR_STATUSES.AUTHORIZED,
           credentials: {
             accessToken: resFB.access_token,
-            userId: resFB.id,
+            id: resFB.id,
           }
         }
 

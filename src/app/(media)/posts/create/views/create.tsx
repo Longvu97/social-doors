@@ -13,8 +13,9 @@ import { ConnectorType, ENV, SUPPORT_CONNECTOR } from "@/const/settings";
 import AvatarConnector from "@/components/AvatarConnector";
 import { CONNECTORS } from "@/app/connectors/const";
 import { mutatePost } from "@/actions/post";
-import { s3Client } from "@/app/lib/s3Client";
+import { s3ClientFE } from "@/app/lib/s3/s3Client";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { uploadFile } from "@/app/lib/s3/utils";
 
 const { TextArea } = Input;
 const { Dragger } = Upload;
@@ -83,6 +84,7 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
 
   const [selectedConnectors, setSelectedConnectors] = useState<ConnectorType[]>([]);
   const [dateTimeSchedule, setDateTimeSchedule] = useState<Dayjs>(currentDate);
+  const [loading, setLoading] = useState(false);
 
   // states about files
   const [fileList, setFileList] = useState<UploadFile[]>([]);
@@ -238,57 +240,69 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
   }  
 
   const onFinish = async ({ isSchedule }: { isSchedule: boolean }) => {
+    setLoading(true);
     // TODO: replace with actual authenticated user id when auth is wired
     const userId = 'longvu97';
 
-    const response = await fetch(`/api/s3-credentials?userId=${userId}`, { next: { revalidate: 3600 }});
-    const creds = await response.json();
-    const s3 = s3Client(creds);
-    
-    const uploadId = uuidv4();
+    try {
+      // const response = await fetch(`/api/s3-credentials?userId=${userId}`, { next: { revalidate: 3600 }});
+      // const creds = await response.json();
+      // const s3 = s3ClientFE(creds);
+      
+      const uploadId = uuidv4();
+      const bucketName = `social-doors-post-${ENV}`;
+      console.log({ fileList });
+      
+      const files = fileList.map(({ name, type, size }) => ({ name, type, size }));
+      // await Promise.all(fileList.map(async ({ name, originFileObj, type }) => {
+      //   const path = `${userId}/${uploadId}/${name}`;
 
-    const filenames: string[] = fileList.map(({ name }) => name);
-    await Promise.all(fileList.map(async ({ name, originFileObj, type }) => {
-      const path = `${userId}/${uploadId}/${name}`;
+      //   const arrayBuffer = originFileObj ? await originFileObj.arrayBuffer() : undefined;
 
-      const arrayBuffer = originFileObj ? await originFileObj.arrayBuffer() : undefined;
+      //   if (!arrayBuffer) return;
 
-      if (!arrayBuffer) return;
+      //   const body = new Uint8Array(arrayBuffer);
 
-      const body = new Uint8Array(arrayBuffer);
+      //   try {
+      //     await uploadFile(s3, {
+      //       Bucket: bucketName,
+      //       Key: path,
+      //       Body: body,
+      //       ContentType: type,
+      //     })
+      //   } catch (err: unknown) {
+      //     if (err instanceof Error && err.name === 'ExpiredToken') {
+      //       console.log('Your upload session has expired. Please refresh and try again.');
+      //     } else if (err instanceof Error) {
+      //       console.log('Upload failed: ' + (err.message || 'Unknown error'));
+      //     } else {
+      //       console.log('Upload failed due to an unknown error');
+      //     }
+      //     throw err;
+      //   }
+      // }));
+      
+      const payload = {
+        connectorIds: selectedConnectors.map(({ id }) => id),
+        description,
+        customDescriptions: descriptionByFollow,
+        scheduleTime: isSchedule && dateTimeSchedule ? dateTimeSchedule.format('YYYY-MM-DD HH:mm') : undefined,
+        files,
+        isSchedule,
+        uploadId: "9bf1339e-a2b4-4cb1-b4f0-d08d6e8718a4",
+        userId,
+      };
 
-      const uploadParams = new PutObjectCommand({
-        Bucket: `social-doors-post-${ENV}`,
-        Key: path,
-        Body: body,
-        ContentType: type,
-      });
+      await mutatePost(payload);
 
-      try {
-        await s3.send(uploadParams);
-      } catch (err: unknown) {
-        if (err instanceof Error && err.name === 'ExpiredToken') {
-          console.log('Your upload session has expired. Please refresh and try again.');
-        } else if (err instanceof Error) {
-          console.log('Upload failed: ' + (err.message || 'Unknown error'));
-        } else {
-          console.log('Upload failed due to an unknown error');
-        }
-        throw err;
-      }
-    }));
-    
-    const payload = {
-      connectorIds: selectedConnectors.map(({ id }) => id),
-      description,
-      customDescriptions: descriptionByFollow,
-      schedule: isSchedule && dateTimeSchedule ? dateTimeSchedule.format('YYYY-MM-DD HH:mm') : undefined,
-      files: filenames,
-      isSchedule,
-      uploadId,
-    };
-
-    await mutatePost(payload);
+      message.success('Post successfully')
+    } catch (error: unknown) {
+      console.log('post', error);
+      
+      message.error('Post failed!');
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -421,6 +435,7 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
               disabled={!!isDisabledPost}
               style={{ backgroundColor: '#f2e8df', color: '#fb8159'}}
               onClick={() => onFinish({ isSchedule: false })}
+              loading={loading}
             >
               Post Now
             </Button>
@@ -432,6 +447,7 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
               }}
               onClick={() => onFinish({ isSchedule: true })}
               className="no-hover-color"
+              loading={loading}
             >
               Schedule
             </Button>
