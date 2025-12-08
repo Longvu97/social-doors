@@ -27,13 +27,23 @@ type ConnectorPayload = FacebookConnectorPayload;
 
 export async function mutateConnector(payload: ConnectorPayload) {
   await dbConnect();
-
   if (payload.id) {
     const id = payload.id;
 
     delete payload.id;
 
-    await Entity.findByIdAndUpdate(id, { $set: payload });
+    if (
+      payload.subtype === 'facebook' &&
+      Array.isArray((payload as FacebookConnectorPayload).credentials)
+    ) {
+      const conn = await Entity.findById(id);
+      const newCred: FacebookCredential | undefined = payload.credentials.find(({ id: socialId }) => socialId === conn.credentials.userId);
+      const credentials = { ...conn.credentials, accessToken: newCred?.access_token };
+
+      await Entity.updateOne({ _id: id }, { $set: { credentials } })
+    } else {
+      await Entity.findByIdAndUpdate(id, { $set: payload });
+    }
   } else {
     if (
       payload.subtype === 'facebook' &&

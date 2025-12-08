@@ -44,9 +44,6 @@ export async function GET(req: Request) {
       throw new Error('Get Creds Error');
     }
 
-    console.log({ creds: creds.Credentials });
-    
-
     return NextResponse.json({
       accessKeyId: creds.Credentials.AccessKeyId,
       expiration: creds.Credentials.Expiration,
