@@ -21,10 +21,6 @@ export default function ConnectorView() {
       const response = await fetch('/api/connectors');
       if (response.ok) {
         const connectors: ConnectorType[] = await response.json();
-
-        console.log({ connectors });
-        
-
         setData(connectors);
       }
     } catch (error) {

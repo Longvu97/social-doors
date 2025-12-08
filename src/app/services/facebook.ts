@@ -62,11 +62,6 @@ export function getPages(userId: string, userAccessToken: string): Promise<any[]
       { access_token: userAccessToken },
       (response: any) => {
         if (response && !response.error) {
-          console.log("Pages managed by the user:", response.data);
-          // Optional: log each page here or just resolve array
-          // response.data.forEach((page: any) => {
-          //   console.log("Page Name:", page.name, "Page ID:", page.id);
-          // });
           resolve(response.data);
         } else {
           console.error("Error fetching pages:", response?.error);

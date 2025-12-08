@@ -56,7 +56,6 @@ export default function ConnectorForm({
       const response = await fbLogin();
       
       if (response?.pages?.length) {
-        console.log('Form response:', response);
 
         return response.pages || [];
       }
@@ -110,6 +109,7 @@ export default function ConnectorForm({
         if (!fbCreds) {
           throw new Error('No Facebook credentials obtained.');
         }
+
         credentials = fbCreds;
       }
 
@@ -124,7 +124,7 @@ export default function ConnectorForm({
       
       window.dispatchEvent(new CustomEvent('connector-saved'));
     } catch (error) {
-      console.log({ error });
+      console.log('mutate connector', 'error', error);
       message.error('Failed to create connector. Please try again.');
     } finally {
       setLoading(false);
