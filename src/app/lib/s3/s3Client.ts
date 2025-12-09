@@ -8,7 +8,7 @@ type CredentialsType = {
   sessionToken: string,
 };
 
-export function s3Client(creds: CredentialsType) {
+function s3ClientFE(creds: CredentialsType) {
   return new S3Client({
     region: AWS_REGION,
     credentials: {
@@ -20,3 +20,6 @@ export function s3Client(creds: CredentialsType) {
   });
 }
 
+const s3Client = new S3Client({ region: AWS_REGION });
+
+export { s3Client, s3ClientFE };
