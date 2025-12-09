@@ -3,13 +3,14 @@
 import { Suspense, useState, useEffect } from 'react';
 import { PlusOutlined } from '@ant-design/icons';
 import { Row, Col, Dropdown, Button } from 'antd';
+import Image from 'next/image';
 
-import ButtonModal from '../../../components/Button/Modal';
+import { ConnectorType } from '@/const/types/connector.type';
+import ButtonModal from '@/components/Button/Modal';
+
 import { CONNECTORS } from '../const';
 import ConnectorForm from '../Forms/ConnectorForm';
 import ConnectorList from './list';
-import Image from 'next/image';
-import { ConnectorType } from '@/const/settings';
 
 export default function ConnectorView() {
   const [data, setData] = useState<ConnectorType[]>([]);

@@ -1,17 +1,19 @@
 'use client';
 
-import { Button, Form, Input, Row, Space, message, Modal } from 'antd';
-import FacebookForm from './FacebookForm';
+import { Button, Form, Input, Row, Space, message as messageComponent, Modal } from 'antd';
 import { useState, useEffect } from 'react';
+import { ExclamationCircleOutlined } from '@ant-design/icons';
+
 import { fbLogin, initFacebookSDK } from '@/app/services/facebook';
 // import { threadsLogin } from '@/app/services/threads';
-import { ConnectorType, SUPPORT_CONNECTOR } from '@/const/settings';
-import { ConnectorCredentials, mutateConnector, removeConnector } from '@/actions/connectors';
-import { ExclamationCircleOutlined } from '@ant-design/icons';
-import { getAvatar } from '../utils';
+import { mutateConnector, removeConnector } from '@/actions/connectors';
+import { ConnectorType, SubtypeType } from '@/const/types/connector.type';
+import { SUPPORT_SUBTYPES, SUPPORT_TYPES } from '@/const/settings';
+
+import FacebookForm from './FacebookForm';
 
 type ConnectorFormProps = {
-  subtype: SUPPORT_CONNECTOR;
+  subtype: SubtypeType;
   connector?: ConnectorType;
 };
 
@@ -22,7 +24,8 @@ export default function ConnectorForm({
   connector,
 }: ConnectorFormProps) {
   let saveButton: React.ReactNode | undefined;
-  const [modal, contextHolder] = Modal.useModal();
+  const [message, contextHolderMessage] = messageComponent.useMessage();
+  const [modal, contextHolderModal] = Modal.useModal();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [saveAndReauthLoading, setSaveAndReauthLoading] = useState(false);
@@ -100,24 +103,25 @@ export default function ConnectorForm({
       }
 
       const values = await form.validateFields();
-      const payload = { ...connector, ...values, subtype, type: 'connector', userId: 'longvu123' };
+      const payload = {
+        ...connector,
+        ...values,
+        subtype,
+        type: SUPPORT_TYPES.CONNECTOR,
+        userId: 'longvu123',
+      };
 
-      let credentials: ConnectorCredentials[] | ConnectorCredentials | undefined;
-
-      if (subtype === 'facebook' && (!connector?.id || reauth)) {
+      let newCredentials = [];
+      if (subtype === SUPPORT_SUBTYPES.FACEBOOK && (!connector?.id || reauth)) {
         const fbCreds = await authFB();
         if (!fbCreds) {
           throw new Error('No Facebook credentials obtained.');
         }
 
-        credentials = fbCreds;
+        newCredentials = fbCreds;
       }
 
-      if (credentials) {
-        credentials = await getAvatar(subtype, credentials);
-      }
-
-      await mutateConnector({ ...payload, credentials });
+      await mutateConnector(payload, newCredentials, reauth);
 
       message.success('Connector created successfully!');
       form.resetFields();
@@ -127,6 +131,7 @@ export default function ConnectorForm({
       console.log('mutate connector', 'error', error);
       message.error('Failed to create connector. Please try again.');
     } finally {
+      setSaveAndReauthLoading(false);
       setLoading(false);
     }
   };
@@ -141,11 +146,11 @@ export default function ConnectorForm({
 
       window.dispatchEvent(new CustomEvent('connector-saved'));
 
-      message.success('Deleted');
+      message.success('Connector deleted successfully');
     } catch (error) {
-      console.log('error', error);
+      console.log('deleteConnector', 'error', error);
       
-      message.success('Error');
+      message.error('Connection failed to delete');
     }
   }
 
@@ -166,8 +171,9 @@ export default function ConnectorForm({
       saveButton = (
         <>
           <FacebookForm
+            connectorId={connector.id}
             onFinish={onFinish}
-            saveAndReauthLoading={saveAndReauthLoading}
+            loading={saveAndReauthLoading}
             title='Save & Re-authorise'
           />
         </>
@@ -178,7 +184,11 @@ export default function ConnectorForm({
     if (subtype === 'facebook') {  
       saveButton = (
         <>
-          <FacebookForm onFinish={onFinish} saveAndReauthLoading={saveAndReauthLoading} title={titleSaveButton} />
+          <FacebookForm
+            onFinish={onFinish}
+            loading={loading}
+            title={titleSaveButton}
+          />
         </>
       )
     }
@@ -214,7 +224,8 @@ export default function ConnectorForm({
           {saveButton}
         </Space>
       </Row>
-      {contextHolder}
+      {contextHolderMessage}
+      {contextHolderModal}
     </Form>
   )
 }

@@ -7,14 +7,18 @@ import React, { useCallback, useMemo, useState } from "react";
 import dayjs, { Dayjs } from "dayjs";
 import upperfirst from 'lodash.upperfirst';
 import { v4 as uuidv4 } from 'uuid';
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import Link from 'next/link'
 
-import ListFiles from "./listFile";
-import { ConnectorType, ENV, SUPPORT_CONNECTOR } from "@/const/settings";
+import { ENV } from "@/const/settings";
 import AvatarConnector from "@/components/AvatarConnector";
-import { CONNECTORS } from "@/app/connectors/const";
 import { mutatePost } from "@/actions/post";
 import { s3Client } from "@/app/lib/s3Client";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { ConnectorType, SubtypeType } from "@/const/types/connector.type";
+import { CONNECTORS } from "@/app/(connectors)/connectors/const";
+
+import ListFiles from "./listFile";
+import { CustomDescriptionType, SelectDescriptionBySubtypeType, SelectDescriptionByConnectorType } from "@/const/types/post.type";
 
 const { TextArea } = Input;
 const { Dragger } = Upload;
@@ -74,10 +78,6 @@ const ListConnector = React.memo(({
 
 ListConnector.displayName = 'ListConnector';
 
-type DescConnectorType = { value: SUPPORT_CONNECTOR | 'all', label: React.ReactNode | string };
-type DescConnector = { value: string, label: React.ReactNode | string };
-type CustomDescriptionType = Record<SUPPORT_CONNECTOR | string, string>;
-
 export default function CreatePostView({ connectors }: { connectors: ConnectorType[] }) {
   const currentDate: Dayjs = dayjs();
 
@@ -111,7 +111,7 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
 
   const isDisabledDesciption = !description || !selectedConnectors.length;
   
-  const descConnectorTypes: DescConnectorType[] = Array.from(
+  const descConnectorTypes: SelectDescriptionBySubtypeType[] = Array.from(
     new Set(selectedConnectors.map(({ subtype }) => subtype))
   ).map((subtype) => {
     const icon = CONNECTORS[subtype].icon;
@@ -127,7 +127,7 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
     };
   });
 
-  const descConnectors = useMemo<DescConnector[]>(() => {
+  const descConnectors = useMemo<SelectDescriptionByConnectorType[]>(() => {
     if (selectedConnectors.length) {
       return selectedConnectors.map(({ id, subtype, name }) => {
         const icon = CONNECTORS[subtype].icon;
@@ -278,17 +278,17 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
       }
     }));
     
-    const payload = {
-      connectorIds: selectedConnectors.map(({ id }) => id),
-      description,
-      customDescriptions: descriptionByFollow,
-      schedule: isSchedule && dateTimeSchedule ? dateTimeSchedule.format('YYYY-MM-DD HH:mm') : undefined,
-      files: filenames,
-      isSchedule,
-      uploadId,
-    };
+    // const payload = {
+    //   connectorIds: selectedConnectors.map(({ id }) => id),
+    //   description,
+    //   customDescriptions: descriptionByFollow,
+    //   scheduleTime: isSchedule && dateTimeSchedule ? dateTimeSchedule.format('YYYY-MM-DD HH:mm') : undefined,
+    //   files: filenames,
+    //   isSchedule,
+    //   uploadId,
+    // };
 
-    await mutatePost(payload);
+    // await mutatePost(payload);
   }
 
   return (
@@ -304,23 +304,32 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
             }
           }}
         >
-          <Space direction="vertical" size="small">
+          <Space direction="vertical" size="small" style={{ width: '100%' }}>
             <Row gutter={16}>
               <Col><Title level={4}>Connectors</Title></Col>
               <Col>
-                
-                  {selectedConnectors.length === connectors.length
-                    ? <Button onClick={() => setSelectedConnectors([])}>Discard All</Button> 
-                    : <Button onClick={() => setSelectedConnectors(connectors)}>Select all</Button>
-                  }
+                {connectors.length && selectedConnectors.length === connectors.length
+                  ? <Button onClick={() => setSelectedConnectors([])}>Discard All</Button> 
+                  : <Button
+                      onClick={() => setSelectedConnectors(connectors)}
+                      disabled={!connectors.length}
+                    >Select all</Button>
+                }
               </Col>
             </Row>
             <Space size={28} direction="horizontal">
-              <ListConnector
-                connectors={connectors}
-                onSelectedConnector={onSelectedConnector}
-                selectedConnectors={selectedConnectors}
-              />
+              {connectors.length
+                ? <ListConnector
+                    connectors={connectors}
+                    onSelectedConnector={onSelectedConnector}
+                    selectedConnectors={selectedConnectors}
+                  />
+                : (
+                  <Link href="/connectors">
+                    <Button type="primary">Create Connectors</Button>
+                  </Link>
+                )
+              }
             </Space>
             <Title level={4}>Description</Title>
             <TextArea

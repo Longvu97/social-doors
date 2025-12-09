@@ -3,11 +3,11 @@
 import { ReactNode, useState } from 'react';
 import { Button, ConfigProvider, Layout, Menu } from 'antd';
 import { usePathname } from 'next/navigation';
+import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
 
 import { SIDEBAR } from '@/const/settings';
 import Image from 'next/image';
 import { Header } from 'antd/es/layout/layout';
-import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
 
 const { Sider, Content } = Layout;
 

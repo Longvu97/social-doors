@@ -1,8 +1,9 @@
 'use client';
 
-import { ConnectorType } from '@/const/settings';
 import { Avatar, Badge } from 'antd';
 import React from 'react';
+
+import { ConnectorType } from '@/const/types/connector.type';
 
 type AvatarConnectorProps = {
   icon: React.ReactNode | string;

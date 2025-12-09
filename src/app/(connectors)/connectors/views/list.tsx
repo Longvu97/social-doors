@@ -5,12 +5,11 @@ import { Space, Table } from 'antd';
 import type { TableProps } from 'antd';
 import { EditOutlined, ExportOutlined, FacebookFilled } from '@ant-design/icons';
 
-import { ConnectorType } from '@/const/settings';
-
-import ButtonModal from '../../../components/Button/Modal';
-import ConnectorForm from '../Forms/ConnectorForm';
 import AvatarConnector from '@/components/AvatarConnector';
+import { ConnectorType } from '@/const/types/connector.type';
+import ButtonModal from '@/components/Button/Modal';
 
+import ConnectorForm from '../Forms/ConnectorForm';
 
 type ConnectorListProps = {
   data: ConnectorType[];
@@ -31,7 +30,7 @@ export default function ConnectorList({ data = [], loading = false }: ConnectorL
                 connector={record}
               />
               <a
-                href={`https://www.facebook.com/profile.php?id=${record.socialId}`}
+                href={`https://www.facebook.com/profile.php?id=${record.platformId}`}
                 data-test-id="name"
                 style={{ marginLeft: 20, color: 'black' }}
                 target="_blank"
