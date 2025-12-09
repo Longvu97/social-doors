@@ -1,80 +1,88 @@
 'use server';
 
-import Entity from '@/app/lib/modals/entity';
-import dbConnect from '@/app/lib/MongodbConnection';
-import { CONNECTOR_STATUSES } from '@/const/settings';
 import { revalidatePath } from 'next/cache';
 
-type BaseConnectorPayload = {
-  id?: string;
-  name: string;
-  type: string;
-  subtype: string;
+import Entity from '@/app/lib/modals/entity';
+import dbConnect from '@/app/lib/MongodbConnection';
+import { CONNECTOR_STATUSES, FACEBOOK_URL, SUPPORT_SUBTYPES } from '@/const/settings';
+import { ConnectorType, CredentialType, SubtypeType } from '@/const/types/connector.type';
+
+async function getFbAvatar(credential: CredentialType) {
+  const { id, access_token } = credential;
+  const response = await fetch(
+    `${FACEBOOK_URL}/${id}/picture?access_token=${access_token}&redirect=0`
+  );
+
+  const { data } = await response.json();
+
+  return data.url;
+}
+
+const getAvatarBySubtype: Record<SubtypeType, (credential: CredentialType) => Promise<string>> = {
+  facebook: getFbAvatar,
+  threads: async () => '',
 };
 
-export type FacebookCredential = {
-  access_token: string;
-  id: string;
-  name: string;
-  avatar?: string;
-};
+export async function getAvatar(
+  subtype: SubtypeType,
+  credential: CredentialType,
+): Promise<string> {
+  const avatarFn = getAvatarBySubtype[subtype];
+  if (!avatarFn) {
+    throw new Error(`Unsupported subtype: ${subtype}`);
+  }
 
-export type ConnectorCredentials = FacebookCredential;
+  const result = await avatarFn(credential);
+  
+  return result;
+}
 
-type FacebookConnectorPayload = BaseConnectorPayload & { credentials: FacebookCredential[] };
-
-type ConnectorPayload = FacebookConnectorPayload;
-
-export async function mutateConnector(payload: ConnectorPayload) {
+export async function mutateConnector(payload: ConnectorType, credentials: CredentialType[], reauth: boolean) {
   await dbConnect();
+
   if (payload.id) {
-    const id = payload.id;
-
-    delete payload.id;
-
-    if (
-      payload.subtype === 'facebook' &&
-      Array.isArray((payload as FacebookConnectorPayload).credentials)
-    ) {
-      const conn = await Entity.findById(id);
-      const newCred: FacebookCredential | undefined = payload.credentials.find(({ id: socialId }) => socialId === conn.credentials.userId);
-      const credentials = { ...conn.credentials, accessToken: newCred?.access_token };
-
-      await Entity.updateOne({ _id: id }, { $set: { credentials } })
-    } else {
-      await Entity.findByIdAndUpdate(id, { $set: payload });
-    }
-  } else {
-    if (
-      payload.subtype === 'facebook' &&
-      Array.isArray((payload as FacebookConnectorPayload).credentials)
-    ) {
-      const newConns = [];
-      for (const resFB of (payload as FacebookConnectorPayload).credentials) {
-        const conn = {
-          ...payload,
-          name: resFB.name,
-          avatar: resFB.avatar,
-          status: CONNECTOR_STATUSES.AUTHORIZED,
-          credentials: {
-            accessToken: resFB.access_token,
-            userId: resFB.id,
-          }
-        }
-
-        const newConn = new Entity(conn);
-
-        newConns.push(newConn);
+    if (reauth) {
+      const newCredential = credentials.find(({ id }) => id === payload.platformId);
+      if (!newCredential) {
+        throw new Error('newCredential not found');
       }
 
-      await Entity.bulkSave(newConns);
-    } else {
-      const newConn = new Entity(payload);
-
-      await newConn.save();
+      const newAvatar = await getAvatar(payload.subtype, newCredential);
+      payload = {
+        ...payload,
+        name: newCredential.name,
+        avatar: newAvatar,
+        accessToken: newCredential.access_token,
+      };
     }
+
+    const { id, ...rest } = payload;
+
+    await Entity.updateOne({ _id: id }, { $set: rest });
+  } else {
+    const newConns = [];
+    for (const credential of credentials) {
+      const avatar = await getAvatar(payload.subtype, credential);
+      const conn = {
+        ...payload,
+        name: credential.name,
+        avatar,
+        status: CONNECTOR_STATUSES.AUTHORIZED,
+        platformId: credential.id,
+      };
+
+      if (payload.subtype === SUPPORT_SUBTYPES.FACEBOOK) {
+        conn.accessToken = credential.access_token;
+      }
+
+      const newConn = new Entity(conn);
+
+      newConns.push(newConn);
+    }
+
+    await Entity.bulkSave(newConns);
   }
-  
+
   revalidatePath('/connectors');
 }
 

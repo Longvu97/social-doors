@@ -3,22 +3,24 @@
 import { Button } from 'antd';
 
 type FacebookFormProps = {
+  connectorId?: string,
   onFinish: ({ reauth }: { reauth: boolean }) => void;
-  saveAndReauthLoading: boolean;
+  loading: boolean;
   title: string;
 }
 
 export default function FacebookForm({
+  connectorId,
   onFinish,
-  saveAndReauthLoading,
+  loading,
   title = '',
 }: FacebookFormProps) {
   return (
     <>
       <Button
         type="primary"
-        onClick={() => onFinish({ reauth: true })}
-        loading={saveAndReauthLoading}
+        onClick={() => onFinish({ reauth: !!connectorId })}
+        loading={loading}
       >
         {title}
       </Button>

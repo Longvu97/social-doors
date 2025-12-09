@@ -1,13 +1,14 @@
-import { SUPPORT_CONNECTOR } from "@/const/settings";
 import { FacebookFilled } from "@ant-design/icons";
 
+import { SubtypeType } from "@/const/types/connector.type";
+
 type ConnectorsType = Record<
-  SUPPORT_CONNECTOR,
+  SubtypeType,
   {
     name: string,
     icon?: React.ReactNode | string,
     iconImage: string,
-    key: SUPPORT_CONNECTOR
+    key: SubtypeType
   }
 >;
 

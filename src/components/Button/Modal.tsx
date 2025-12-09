@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 
 const { Text } = Typography;
 
-type ButtonModalProp = {
+type ButtonModalProps = {
   label: string | React.ReactNode;
   content: React.ReactNode,
   title?: string,
@@ -19,7 +19,7 @@ export default function ButtonModal({
   title = '',
   width = 520,
   ...props
-}: ButtonModalProp) {
+}: ButtonModalProps) {
   const [visible, setVisible] = useState(false);
   const onClose = () => setVisible(false);
 

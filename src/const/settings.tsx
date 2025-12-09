@@ -3,12 +3,12 @@ import { AppstoreOutlined, ApiOutlined, UploadOutlined } from '@ant-design/icons
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-export const FACEBOOK_URL = 'https://graph.facebook.com';
-export const FACEBOOK_API_VERSION = 'v24.0';
+const BASE_FACEBOOK_URL = 'https://graph.facebook.com';
+const FACEBOOK_API_VERSION = 'v24.0';
+
+export const FACEBOOK_URL = `${BASE_FACEBOOK_URL}/${FACEBOOK_API_VERSION}`;
 
 export const ENV = process.env.ENV || 'dev';
-
-export type SUPPORT_CONNECTOR = 'facebook' | 'threads';
 
 export const AWS_REGION = process.env.AWS_REGION;
 
@@ -38,19 +38,24 @@ export const SIDEBAR: SidebarItem[] = [
   },
 ];
 
-export type ConnectorType = {
-  id: string;
-  name: string;
-  status: string;
-  type: string;
-  subtype: SUPPORT_CONNECTOR;
-  avatar?: string;
-  socialId?: string; 
-};
-
 export const CONNECTOR_STATUSES = {
   AUTHORIZED: 'Authorized',
   UNAUTHORIZED: 'UnAuthorized',
 };
 
+export const SUPPORT_SUBTYPES = {
+  FACEBOOK: 'facebook',
+  THREADS: 'threads',
+};
+
+export const SUPPORT_TYPES = {
+  CONNECTOR: 'connector',
+  POST: 'post',
+};
+
+export const CONNECTOR_POST_STATUS = {
+  FAILED: 'failed',
+  PROCCESSING: 'processing',
+  SUCCESSED: 'successed',
+};
 

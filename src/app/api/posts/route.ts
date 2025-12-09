@@ -1,6 +1,7 @@
+import { NextResponse } from 'next/server';
+
 import Entity from '@/app/lib/modals/entity';
 import dbConnect from '@/app/lib/MongodbConnection';
-import { NextResponse } from 'next/server';
 
 export async function GET() {
   try {
