@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AppstoreOutlined, ApiOutlined, UploadOutlined } from '@ant-design/icons';
+import { ConnectorPostStatusTypes } from './types/post.type';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -53,7 +54,7 @@ export const SUPPORT_TYPES = {
   POST: 'post',
 };
 
-export const CONNECTOR_POST_STATUS = {
+export const CONNECTOR_POST_STATUS: Record<string, ConnectorPostStatusTypes> = {
   FAILED: 'failed',
   PROCCESSING: 'processing',
   SUCCESSED: 'successed',

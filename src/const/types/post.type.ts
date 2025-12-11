@@ -1,3 +1,4 @@
+import { UploadFile } from "antd";
 import { SubtypeType } from "./connector.type"
 
 export type SelectDescriptionBySubtypeType = {
@@ -12,10 +13,11 @@ export type SelectDescriptionByConnectorType = {
 
 export type CustomDescriptionType = Record<SubtypeType | string, string>;
 
-type ConnectorPostStatusTypes = 'failed' | 'processing' | 'successed';
+export type ConnectorPostStatusTypes = 'failed' | 'processing' | 'successed';
 type ConnectorPostType = {
-  id: string;
   status: ConnectorPostStatusTypes;
+  platformId: string;
+  postPlatformId?: string;
 };
 
 type SupportedImageTypes = 'image/png' | 'image/jpeg';
@@ -30,21 +32,25 @@ type SupportedVideoTypes =
   | 'video/mpegps'
   | 'video/flv';
 
-type SupportedFileTypes = SupportedImageTypes & SupportedVideoTypes;
+export type SupportedFileTypes = 'image' | 'video';
 
 export type PostFileType = {
   name: string;
-  size: number;
-  type: SupportedFileTypes;
-};
+  type: string | ''
+  size?: number;
+}
 
 export type PostType = {
-  connectors: ConnectorPostType[];
+  connectors: PostConnectorMapType;
   description: string;
   customDescriptions: CustomDescriptionType | undefined;
   scheduleTime?: string;
   isSchedule: boolean,
-  files: PostFileType[];
+  files: PostFileType[]
   uploadId?: string;
   userId: string;
 }
+
+export type PostConnectorMapType = Record<string, ConnectorPostType>;
+
+export type SubtypePostTypes = 'text' | 'video' | 'image' | 'videoImage';

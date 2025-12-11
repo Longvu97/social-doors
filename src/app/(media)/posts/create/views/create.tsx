@@ -18,7 +18,15 @@ import { ConnectorType, SubtypeType } from "@/const/types/connector.type";
 import { CONNECTORS } from "@/app/(connectors)/connectors/const";
 
 import ListFiles from "./listFile";
-import { CustomDescriptionType, SelectDescriptionBySubtypeType, SelectDescriptionByConnectorType, PostConnectorType, PostConnectorMachingType, PostFileType } from "@/const/types/post.type";
+import {
+  CustomDescriptionType,
+  SelectDescriptionBySubtypeType,
+  SelectDescriptionByConnectorType,
+  PostFileType,
+  PostConnectorMapType,
+  SubtypePostTypes,
+} from "@/const/types/post.type";
+import { mapMimeToSupported } from "@/const/utils";
 
 const { TextArea } = Input;
 const { Dragger } = Upload;
@@ -80,6 +88,8 @@ ListConnector.displayName = 'ListConnector';
 
 export default function CreatePostView({ connectors }: { connectors: ConnectorType[] }) {
   const currentDate: Dayjs = dayjs();
+
+  const [subtypePost, setSubtypePost] = useState<SubtypePostTypes | null>(null);
 
   const [selectedConnectors, setSelectedConnectors] = useState<ConnectorType[]>([]);
   const [dateTimeSchedule, setDateTimeSchedule] = useState<Dayjs>(currentDate);
@@ -247,7 +257,11 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
     
     const uploadId = uuidv4();
 
-    const fileUploads: PostFileType[] = fileList.map(({ name, type, size }) => ({ name, type, size }));
+    const fileUploads: PostFileType[] = fileList.map(({ name, type, size }) => ({
+      name,
+      type: mapMimeToSupported(type),
+      size: typeof size === 'number' ? size : undefined,
+    }));
     await Promise.all(fileList.map(async ({ name, originFileObj, type }) => {
       const path = `${userId}/${uploadId}/${name}`;
 
@@ -278,10 +292,10 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
       }
     }));
 
-    const connectorMatching: PostConnectorMachingType = {};
+    const connectorMatching: PostConnectorMapType = {};
     for (const { id, platformId } of selectedConnectors) {
       connectorMatching[id] = {
-        status: 'processing',
+        status: CONNECTOR_POST_STATUS.PROCCESSING,
         platformId,
       };
     }
