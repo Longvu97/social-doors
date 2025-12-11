@@ -57,6 +57,7 @@ export default function SideBar({ children }: SideBarProps) {
             items={SIDEBAR}
             style={{ borderRight: 0, background: '#fff' }}
             selectedKeys={[pathname]}
+            defaultOpenKeys={['/posts/create']}
           />
         </Sider>
         <Layout>

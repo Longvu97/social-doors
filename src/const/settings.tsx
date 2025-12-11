@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { AppstoreOutlined, ApiOutlined, UploadOutlined } from '@ant-design/icons';
-import { ConnectorPostStatusTypes } from './types/post.type';
+import { AppstoreOutlined, ApiOutlined, UploadOutlined, YoutubeOutlined, CloudUploadOutlined, PlusCircleOutlined } from '@ant-design/icons';
+import { ConnectorPostStatusTypes, SubtypePostTypes } from './types/post.type';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -20,14 +20,23 @@ type BaseSidebarItem = {
 };
 
 type SidebarItem = BaseSidebarItem & {
-  children?: BaseSidebarItem,
+  children?: BaseSidebarItem[],
 };
 
 export const SIDEBAR: SidebarItem[] = [
   {
     key: '/posts/create',
-    icon: <UploadOutlined />,
-    label: <Link href='/posts/create'>Create Post</Link>
+    icon: <PlusCircleOutlined />,
+    label: 'Create',
+    children: [{
+      key: '/posts/create/post',
+      icon: <CloudUploadOutlined />,
+      label: <Link href='/posts/create/post'>Post</Link>
+    }, {
+      key: '/posts/create/video',
+      icon: <YoutubeOutlined />,
+      label: <Link href='/posts/create/video'>Video & Reel</Link>
+    }],
   },{
     key: '/posts',
     icon: <AppstoreOutlined />,
@@ -58,5 +67,21 @@ export const CONNECTOR_POST_STATUS: Record<string, ConnectorPostStatusTypes> = {
   FAILED: 'failed',
   PROCCESSING: 'processing',
   SUCCESSED: 'successed',
+};
+
+export const POST_SUBTYPES: Record<string, SubtypePostTypes> = {
+  POST: 'post',
+  VIDEO: 'video',
+};
+
+export const MAX_FILES_BY_POST_SUBTYPE: Record<SubtypePostTypes, { maxFiles: number, accept: string}> = {
+  post: {
+    maxFiles: 10,
+    accept: 'video/*,image/*'
+  },
+  video: {
+    maxFiles: 1,
+    accept: 'video/*'
+  },
 };
 

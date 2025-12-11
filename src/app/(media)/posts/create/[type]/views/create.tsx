@@ -1,8 +1,8 @@
 'use client'
 
-import { InboxOutlined } from "@ant-design/icons";
+import { CopyOutlined, InboxOutlined } from "@ant-design/icons";
 import type { UploadProps, UploadFile } from 'antd';
-import { Col, Input, Row, Typography, Upload, Button, message, Space, DatePicker, Select, ConfigProvider } from "antd";
+import { Col, Input, Row, Typography, Upload, Button, message as messageComponent, Space, DatePicker, Select, ConfigProvider } from "antd";
 import React, { useCallback, useMemo, useState } from "react";
 import dayjs, { Dayjs } from "dayjs";
 import upperfirst from 'lodash.upperfirst';
@@ -10,11 +10,11 @@ import { v4 as uuidv4 } from 'uuid';
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import Link from 'next/link'
 
-import { CONNECTOR_POST_STATUS, ENV } from "@/const/settings";
+import { CONNECTOR_POST_STATUS, ENV, MAX_FILES_BY_POST_SUBTYPE } from "@/const/settings";
 import AvatarConnector from "@/components/AvatarConnector";
 import { mutatePost } from "@/actions/post";
 import { s3Client } from "@/app/lib/s3Client";
-import { ConnectorType, SubtypeType } from "@/const/types/connector.type";
+import { ConnectorType } from "@/const/types/connector.type";
 import { CONNECTORS } from "@/app/(connectors)/connectors/const";
 
 import ListFiles from "./listFile";
@@ -86,10 +86,9 @@ const ListConnector = React.memo(({
 
 ListConnector.displayName = 'ListConnector';
 
-export default function CreatePostView({ connectors }: { connectors: ConnectorType[] }) {
+export default function CreatePostView({ connectors, type: subtypePost }: { connectors: ConnectorType[], type: SubtypePostTypes }) {
   const currentDate: Dayjs = dayjs();
-
-  const [subtypePost, setSubtypePost] = useState<SubtypePostTypes | null>(null);
+  const [message, contextHolderMessage] = messageComponent.useMessage();
 
   const [selectedConnectors, setSelectedConnectors] = useState<ConnectorType[]>([]);
   const [dateTimeSchedule, setDateTimeSchedule] = useState<Dayjs>(currentDate);
@@ -314,6 +313,9 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
     await mutatePost(payload);
   }
 
+  console.log({ cusDescription });
+  
+
   return (
     <Row>
       <Col span={16}>
@@ -354,12 +356,23 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
                 )
               }
             </Space>
-            <Title level={4}>Description</Title>
+            <Row>
+              <Col span={8}><Title level={4}>Description</Title></Col>
+              <Col span={8} offset={8} style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button onClick={async () => {
+                  await navigator.clipboard.writeText(description);
+                  message.success('Description copied successfully!')
+                }}>
+                  <CopyOutlined />
+                </Button>
+              </Col>
+            </Row>
             <TextArea
               placeholder="Enter description"
               maxLength={3000}
               showCount
-              style={{ height: 150 }}
+              autoSize={{ minRows: 5 }}
+              size="middle"
               onChange={(e) => onChangeDescription(e)}
             />
             <Row gutter={16}>
@@ -418,20 +431,20 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
                   placeholder="Enter customize description"
                   maxLength={3000}
                   showCount
-                  style={{ height: 150 }}
+                  autoSize={{ minRows: 5 }}
+                  size="middle"
                   onChange={(e) => setCusDescription(e.target.value)}
-                  defaultValue={cusDescription}
                 /> : '' 
             }
-            
             <Title level={4}>Files</Title>
             <DraggerFiles uploadProps={{
               multiple: true,
-              accept: 'video/*,image/*',
+              accept: MAX_FILES_BY_POST_SUBTYPE[subtypePost].accept,
               beforeUpload: () => false,
               fileList: fileList,
               onChange: handleUpload,
               showUploadList: false,
+              maxCount: MAX_FILES_BY_POST_SUBTYPE[subtypePost].maxFiles,
             }} />
             {fileList.length ? (
               <ListFiles
@@ -478,6 +491,7 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
           </Space>
         </Row>
       </Col>
+      {contextHolderMessage}
     </Row>
   )
 }

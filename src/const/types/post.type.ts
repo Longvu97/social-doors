@@ -53,4 +53,4 @@ export type PostType = {
 
 export type PostConnectorMapType = Record<string, ConnectorPostType>;
 
-export type SubtypePostTypes = 'text' | 'video' | 'image' | 'videoImage';
+export type SubtypePostTypes = 'post' | 'video';
