@@ -10,7 +10,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import Link from 'next/link'
 
-import { ENV } from "@/const/settings";
+import { CONNECTOR_POST_STATUS, ENV } from "@/const/settings";
 import AvatarConnector from "@/components/AvatarConnector";
 import { mutatePost } from "@/actions/post";
 import { s3Client } from "@/app/lib/s3Client";
@@ -18,7 +18,7 @@ import { ConnectorType, SubtypeType } from "@/const/types/connector.type";
 import { CONNECTORS } from "@/app/(connectors)/connectors/const";
 
 import ListFiles from "./listFile";
-import { CustomDescriptionType, SelectDescriptionBySubtypeType, SelectDescriptionByConnectorType } from "@/const/types/post.type";
+import { CustomDescriptionType, SelectDescriptionBySubtypeType, SelectDescriptionByConnectorType, PostConnectorType, PostConnectorMachingType, PostFileType } from "@/const/types/post.type";
 
 const { TextArea } = Input;
 const { Dragger } = Upload;
@@ -247,7 +247,7 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
     
     const uploadId = uuidv4();
 
-    const filenames: string[] = fileList.map(({ name }) => name);
+    const fileUploads: PostFileType[] = fileList.map(({ name, type, size }) => ({ name, type, size }));
     await Promise.all(fileList.map(async ({ name, originFileObj, type }) => {
       const path = `${userId}/${uploadId}/${name}`;
 
@@ -277,18 +277,27 @@ export default function CreatePostView({ connectors }: { connectors: ConnectorTy
         throw err;
       }
     }));
-    
-    // const payload = {
-    //   connectorIds: selectedConnectors.map(({ id }) => id),
-    //   description,
-    //   customDescriptions: descriptionByFollow,
-    //   scheduleTime: isSchedule && dateTimeSchedule ? dateTimeSchedule.format('YYYY-MM-DD HH:mm') : undefined,
-    //   files: filenames,
-    //   isSchedule,
-    //   uploadId,
-    // };
 
-    // await mutatePost(payload);
+    const connectorMatching: PostConnectorMachingType = {};
+    for (const { id, platformId } of selectedConnectors) {
+      connectorMatching[id] = {
+        status: 'processing',
+        platformId,
+      };
+    }
+    
+    const payload = {
+      connectors: connectorMatching,
+      description,
+      customDescriptions: descriptionByFollow,
+      scheduleTime: isSchedule && dateTimeSchedule ? dateTimeSchedule.format('YYYY-MM-DD HH:mm') : undefined,
+      files: fileUploads,
+      isSchedule,
+      uploadId,
+      userId,
+    };
+
+    await mutatePost(payload);
   }
 
   return (

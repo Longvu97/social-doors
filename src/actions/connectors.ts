@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { Document } from 'mongoose';
 
 import Entity from '@/app/lib/modals/entity';
 import dbConnect from '@/app/lib/MongodbConnection';
@@ -60,27 +61,33 @@ export async function mutateConnector(payload: ConnectorType, credentials: Crede
 
     await Entity.updateOne({ _id: id }, { $set: rest });
   } else {
-    const newConns = [];
-    for (const credential of credentials) {
-      const avatar = await getAvatar(payload.subtype, credential);
-      const conn = {
-        ...payload,
-        name: credential.name,
-        avatar,
-        status: CONNECTOR_STATUSES.AUTHORIZED,
-        platformId: credential.id,
-      };
+    const newConns: Document[] = [];
+    await Promise.all(
+      credentials.map(async (credential) => {
+        const avatar = await getAvatar(payload.subtype, credential);
+        const conn = {
+          ...payload,
+          name: credential.name,
+          avatar,
+          status: CONNECTOR_STATUSES.AUTHORIZED,
+          platformId: credential.id,
+        };
 
-      if (payload.subtype === SUPPORT_SUBTYPES.FACEBOOK) {
-        conn.accessToken = credential.access_token;
-      }
+        if (payload.subtype === SUPPORT_SUBTYPES.FACEBOOK) {
+          conn.accessToken = credential.access_token;
+        }
 
-      const newConn = new Entity(conn);
+        const newConn = new Entity(conn);
 
-      newConns.push(newConn);
-    }
+        newConns.push(newConn);
+      })
+    );
 
-    await Entity.bulkSave(newConns);
+    const bulkOps = newConns.map(connDoc => ({
+      insertOne: { document: connDoc.toObject() }
+    }));
+
+    await Entity.bulkWrite(bulkOps);
   }
 
   revalidatePath('/connectors');
