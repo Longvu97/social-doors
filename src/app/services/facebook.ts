@@ -42,7 +42,7 @@ declare global {
   }
 }
 
-const SCOPES = 'email,public_profile,pages_show_list';
+const SCOPES = 'email,public_profile,pages_show_list,pages_manage_posts,pages_read_engagement';
 
 /**
  * Retrieves the list of Facebook Pages managed by the user.
@@ -50,7 +50,7 @@ const SCOPES = 'email,public_profile,pages_show_list';
  * @param userAccessToken The user's access token.
  * @returns A Promise resolving to the array of pages, or rejects with an error.
  */
-export function getPages(userId: string, userAccessToken: string): Promise<any[]> {
+function getPages(userId: string, userAccessToken: string): Promise<any[]> {
   return new Promise((resolve, reject) => {
     if (typeof window === "undefined" || !window.FB) {
       reject(new Error("Facebook SDK not loaded"));
@@ -72,7 +72,34 @@ export function getPages(userId: string, userAccessToken: string): Promise<any[]
   });
 }
 
-export const initFacebookSDK = (): Promise<void> => {
+function getLongLivedToken(clientId?: string, clienSecret?: string, userId: string, userAccessToken: string): Promise<any[]> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === "undefined" || !window.FB) {
+      reject(new Error("Facebook SDK not loaded"));
+      return;
+    }
+
+    window.FB.api(
+      `/oauth/access_token`,
+      {
+        grant_type: 'fb_exchange_token',
+        client_id: clientId,
+        client_secret: clienSecret,
+        fb_exchange_token: userAccessToken,
+      },
+      (response: any) => {
+        if (response && !response.error) {
+          resolve([userId, response.access_token]);
+        } else {
+          console.error("Error fetching pages:", response?.error);
+          reject(response?.error || new Error("Unknown error fetching pages"));
+        }
+      }
+    );
+  });
+}
+
+export const initFacebookSDK = (appId: string, version: string): Promise<void> => {
   return new Promise((resolve, reject) => {
     // Check if SDK is already loaded
     if (typeof window !== "undefined" && window.FB) {
@@ -96,10 +123,10 @@ export const initFacebookSDK = (): Promise<void> => {
     window.fbAsyncInit = function () {
       if (window.FB) {
         window.FB.init({
-          appId: '826868356931531',
+          appId,
           cookie: true,
           xfbml: true,
-          version: 'v24.0'
+          version
         });
       }
       resolve();
@@ -121,7 +148,7 @@ export const initFacebookSDK = (): Promise<void> => {
   });
 };
 
-export const fbLogin = (): Promise<{
+export const fbLogin = (clientId?: string, clientSecret?: string): Promise<{
   pages?: any[];
 }> => {
   return new Promise((resolve, reject) => {
@@ -133,11 +160,16 @@ export const fbLogin = (): Promise<{
     window.FB.login((response) => {
       if (response.authResponse) {
         try {
-          getPages(response.authResponse.userID, response.authResponse.accessToken).then((pages) => {
-            resolve({ pages });
-          }).catch(error => {
-            reject(error);
-          });
+          getLongLivedToken(clientId, clientSecret, response.authResponse.userID, response.authResponse.accessToken)
+            .then(([userId, accessToken]) => {
+              return getPages(userId, accessToken);
+            })
+            .then((pages) => {
+              resolve({ pages });
+            })
+            .catch(error => {
+              reject(error);
+            });
           return;
         } catch (error) {
           reject(error);

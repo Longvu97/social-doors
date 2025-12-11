@@ -7,14 +7,16 @@ import { ExclamationCircleOutlined } from '@ant-design/icons';
 import { fbLogin, initFacebookSDK } from '@/app/services/facebook';
 // import { threadsLogin } from '@/app/services/threads';
 import { mutateConnector, removeConnector } from '@/actions/connectors';
-import { ConnectorType, SubtypeType } from '@/const/types/connector.type';
-import { SUPPORT_SUBTYPES, SUPPORT_TYPES } from '@/const/settings';
+import { ConnectorType, CredentialType, SubtypeType } from '@/const/types/connector.type';
+import { FACEBOOK_API_VERSION, SUPPORT_SUBTYPES, SUPPORT_TYPES } from '@/const/settings';
 
 import FacebookForm from './FacebookForm';
 
 type ConnectorFormProps = {
   subtype: SubtypeType;
   connector?: ConnectorType;
+  settings: Record<string, string>;
+  existPlatformIds?: Array<string>;
 };
 
 const NONAME_SUBTYPE = ['facebook'];
@@ -22,6 +24,8 @@ const NONAME_SUBTYPE = ['facebook'];
 export default function ConnectorForm({
   subtype,
   connector,
+  settings,
+  existPlatformIds = [], 
 }: ConnectorFormProps) {
   let saveButton: React.ReactNode | undefined;
   const [message, contextHolderMessage] = messageComponent.useMessage();
@@ -31,9 +35,12 @@ export default function ConnectorForm({
   const [saveAndReauthLoading, setSaveAndReauthLoading] = useState(false);
   const [isSDKReady, setIsSDKReady] = useState(false);
 
+  const facebookAppId = settings.facebookAppId;
+  const facebookAppSecret = settings?.facebookAppSecret;
+
   useEffect(() => {
     if (subtype === 'facebook') {
-      initFacebookSDK()
+      initFacebookSDK(facebookAppId, FACEBOOK_API_VERSION)
         .then(() => {
           setIsSDKReady(true);
           console.log('Facebook SDK initialized');
@@ -42,7 +49,7 @@ export default function ConnectorForm({
           console.error('Failed to initialize Facebook SDK:', error);
         });
     }
-  }, [subtype]);
+  }, [facebookAppId, subtype]);
 
   useEffect(() => {
     form.setFieldsValue(connector);
@@ -50,24 +57,32 @@ export default function ConnectorForm({
 
   async function authFB() {
     if (!isSDKReady) {
-      await initFacebookSDK();
+      await initFacebookSDK(facebookAppId, FACEBOOK_API_VERSION);
       setIsSDKReady(true);
     }
   
     setSaveAndReauthLoading(true);
     try {      
-      const response = await fbLogin();
+      const response = await fbLogin(facebookAppId, facebookAppSecret);
       
       if (response?.pages?.length) {
-
         return response.pages || [];
       }
+
+      return [];
     } catch (error) {
       console.error('Facebook login error:', error);
       throw error;
     } finally {
       setSaveAndReauthLoading(false);
     }
+  }
+
+  function finishMutate() {
+    message.success('Connector created successfully!');
+    form.resetFields();
+    
+    window.dispatchEvent(new CustomEvent('connector-saved'));
   }
 
   // async function authThreads() {
@@ -111,11 +126,16 @@ export default function ConnectorForm({
         userId: 'longvu123',
       };
 
-      let newCredentials = [];
+      let newCredentials: CredentialType[] = [];
       if (subtype === SUPPORT_SUBTYPES.FACEBOOK && (!connector?.id || reauth)) {
-        const fbCreds = await authFB();
-        if (!fbCreds) {
-          throw new Error('No Facebook credentials obtained.');
+        let fbCreds: CredentialType[] = await authFB();
+        fbCreds = fbCreds.filter(({ id }) => !existPlatformIds.includes(id));        
+        if (!fbCreds?.length) {
+          console.log('No Facebook credentials obtained.');
+
+          finishMutate();
+        
+          return;
         }
 
         newCredentials = fbCreds;
@@ -123,10 +143,7 @@ export default function ConnectorForm({
 
       await mutateConnector(payload, newCredentials, reauth);
 
-      message.success('Connector created successfully!');
-      form.resetFields();
-      
-      window.dispatchEvent(new CustomEvent('connector-saved'));
+      finishMutate();
     } catch (error) {
       console.log('mutate connector', 'error', error);
       message.error('Failed to create connector. Please try again.');

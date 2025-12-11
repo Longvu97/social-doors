@@ -12,7 +12,7 @@ import { CONNECTORS } from '../const';
 import ConnectorForm from '../Forms/ConnectorForm';
 import ConnectorList from './list';
 
-export default function ConnectorView() {
+export default function ConnectorView({ settings }: { settings: Record<string, string>}) {
   const [data, setData] = useState<ConnectorType[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -56,7 +56,11 @@ export default function ConnectorView() {
         )}
         content={(
           <Suspense fallback={<div>Loading...</div>}>
-            <ConnectorForm subtype={conn.key} />
+            <ConnectorForm
+              subtype={conn.key}
+              settings={settings}
+              existPlatformIds={data.map(({ platformId }) => platformId)}
+            />
           </Suspense>
         )}
         title={`Add ${conn.name}`}
@@ -76,7 +80,7 @@ export default function ConnectorView() {
         </Col>
       </Row>
       <Row>
-        <ConnectorList data={data} loading={loading}/>
+        <ConnectorList data={data} loading={loading} settings={settings}/>
       </Row>
     </>
   )

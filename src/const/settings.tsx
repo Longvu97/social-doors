@@ -4,7 +4,7 @@ import { AppstoreOutlined, ApiOutlined, UploadOutlined } from '@ant-design/icons
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 const BASE_FACEBOOK_URL = 'https://graph.facebook.com';
-const FACEBOOK_API_VERSION = 'v24.0';
+export const FACEBOOK_API_VERSION = 'v24.0';
 
 export const FACEBOOK_URL = `${BASE_FACEBOOK_URL}/${FACEBOOK_API_VERSION}`;
 

@@ -14,9 +14,14 @@ import ConnectorForm from '../Forms/ConnectorForm';
 type ConnectorListProps = {
   data: ConnectorType[];
   loading?: boolean;
+  settings: Record<string, string>;
 };
 
-export default function ConnectorList({ data = [], loading = false }: ConnectorListProps) {
+export default function ConnectorList({
+  data = [],
+  loading = false,
+  settings
+}: ConnectorListProps) {
     const columns: TableProps<ConnectorType>['columns'] = [
       {
         title: 'Name',
@@ -56,7 +61,11 @@ export default function ConnectorList({ data = [], loading = false }: ConnectorL
               label={(<EditOutlined />)}
               content={(
                 <Suspense fallback={<div>Loading...</div>}>
-                  <ConnectorForm subtype={record.subtype} connector={record}/>
+                  <ConnectorForm
+                    subtype={record.subtype}
+                    connector={record}
+                    settings={settings}
+                  />
                 </Suspense>
               )}
               title={`Add ${record.subtype}`}

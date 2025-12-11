@@ -4,7 +4,6 @@ import Entity from '@/app/lib/modals/entity';
 import dbConnect from '@/app/lib/MongodbConnection';
 import { PostType } from '@/const/types/post.type';
 
-
 export async function mutatePost(payload: PostType) {
   await dbConnect();
 
