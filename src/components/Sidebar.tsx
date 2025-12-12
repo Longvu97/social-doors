@@ -8,6 +8,7 @@ import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
 import { SIDEBAR } from '@/const/settings';
 import Image from 'next/image';
 import { Header } from 'antd/es/layout/layout';
+import { SessionProvider, useSession } from 'next-auth/react';
 
 const { Sider, Content } = Layout;
 
@@ -15,67 +16,82 @@ type SideBarProps = {
   children: ReactNode;
 };
 
-export default function SideBar({ children }: SideBarProps) {
+function SiderBar({ children }: SideBarProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const { data: session } = useSession();
 
   return (
-    <ConfigProvider
-      theme={{
-        components: {
-          Button: {
-            defaultHoverColor: '#ffff',
-            defaultHoverBorderColor: '#ffff'
-          },
-          Menu: {
-            itemSelectedBg: '#fb8159',
-            itemSelectedColor: '#f2e8df'
-          }
-        }
-      }}
-    >
-      <Layout style={{ minHeight: '100vh' }}>
-        <Sider
-          collapsed={collapsed}
-          width={220} 
-          style={{ minHeight: '100vh', background: '#fff' }}
-        >
-          <div
-            className="logo-container"
-            style={{
-              width: '100%',
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              marginBottom: 24,
-            }}
+    <Layout style={{ minHeight: '100vh' }}>
+      {session
+        ?
+          <Sider
+            collapsed={collapsed}
+            width={220} 
+            style={{ minHeight: '100vh', background: '#fff' }}
           >
-            <Image src='/logos/logo.png' alt='social-doors-logo' width={150} height={150}/>
-          </div>
-          <Menu
-            mode="inline"
-            items={SIDEBAR}
-            style={{ borderRight: 0, background: '#fff' }}
-            selectedKeys={[pathname]}
-            defaultOpenKeys={['/posts/create']}
-          />
-        </Sider>
-        <Layout>
-          <Header style={{ padding: 0, background: '#fff' }}>
-            <Button
-              type="text"
-              icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-              onClick={() => setCollapsed(!collapsed)}
+            <div
+              className="logo-container"
               style={{
-                fontSize: '16px',
-                width: 64,
-                height: 64,
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                marginBottom: 24,
               }}
+            >
+              <Image src='/logos/logo.png' alt='social-doors-logo' width={150} height={150}/>
+            </div>
+            <Menu
+              mode="inline"
+              items={SIDEBAR}
+              style={{ borderRight: 0, background: '#fff' }}
+              selectedKeys={[pathname]}
+              defaultOpenKeys={['/posts/create']}
             />
-          </Header>
-          <Content>{children}</Content>
-        </Layout>
+          </Sider>
+        : ''
+      }
+      <Layout>
+        <Header style={{ padding: 0, background: '#fff' }}>
+          <Button
+            type="text"
+            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            onClick={() => setCollapsed(!collapsed)}
+            style={{
+              fontSize: '16px',
+              width: 64,
+              height: 64,
+            }}
+          />
+        </Header>
+        <Content>{children}</Content>
       </Layout>
-    </ConfigProvider>
+    </Layout>
+  )
+}
+
+export default function MainLayout({ children }: SideBarProps) {
+  return (
+    <SessionProvider>
+      <ConfigProvider
+        theme={{
+          components: {
+            Button: {
+              defaultHoverColor: '#ffff',
+              defaultHoverBorderColor: '#ffff'
+            },
+            Menu: {
+              itemSelectedBg: '#fb8159',
+              itemSelectedColor: '#f2e8df'
+            }
+          }
+        }}
+      >
+        <SiderBar>
+          {children}
+        </SiderBar>
+      </ConfigProvider>
+    </SessionProvider>
   );
 }

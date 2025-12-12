@@ -61,6 +61,7 @@ export const SUPPORT_SUBTYPES = {
 export const SUPPORT_TYPES = {
   CONNECTOR: 'connector',
   POST: 'post',
+  USER: 'user',
 };
 
 export const CONNECTOR_POST_STATUS: Record<string, ConnectorPostStatusTypes> = {
@@ -85,3 +86,4 @@ export const MAX_FILES_BY_POST_SUBTYPE: Record<SubtypePostTypes, { maxFiles: num
   },
 };
 
+export const REGEX_EMAIL = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
