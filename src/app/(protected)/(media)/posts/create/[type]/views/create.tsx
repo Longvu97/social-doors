@@ -15,7 +15,7 @@ import AvatarConnector from "@/components/AvatarConnector";
 import { mutatePost } from "@/actions/post";
 import { s3Client } from "@/app/lib/s3Client";
 import { ConnectorType } from "@/const/types/connector.type";
-import { CONNECTORS } from "@/app/(connectors)/connectors/const";
+import { CONNECTORS } from "@/app/(protected)/(connectors)/connectors/const";
 
 import ListFiles from "./listFile";
 import {

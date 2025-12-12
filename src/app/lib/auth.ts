@@ -1,4 +1,4 @@
-import { DefaultSession, NextAuthOptions, getServerSession } from 'next-auth';
+import { NextAuthOptions, getServerSession } from 'next-auth';
 import CredentialProvider from 'next-auth/providers/credentials';
 import { UserType } from '@/const/types/use.type';
 import { API_URL } from '@/const/settings';
@@ -50,8 +50,6 @@ export const authOptions: NextAuthOptions = {
   },
   callbacks: {
     async jwt({ token, user }) {
-      console.log({ token, user });
-      
       const loginUser = user as UserType;
       if (loginUser) {
         const {
@@ -126,14 +124,18 @@ export const authOptions: NextAuthOptions = {
       };
     },
     async session({ session, token }) {
-      if (session.user) {
-        type ExtendedUser = DefaultSession['user'] & { accessToken?: string };
-        (session.user as ExtendedUser).accessToken = (token as JWT & { accessToken?: string }).accessToken;
-      }
+      session.user = {
+        name: token.username as string | null | undefined,
+        email: token.email as string | null | undefined,
+        image: token.picture as string | null | undefined,
+      };
+      (session as typeof session & { accessToken?: string }).accessToken = (token as JWT & { accessToken?: string }).accessToken;
+      (session as typeof session & { refreshToken?: string }).refreshToken = (token as JWT & { refreshToken?: string }).refreshToken || undefined;
 
       return session;
     },
   },
+  secret: process.env.NEXTAUTH_SECRET,
 };
 
 export const getAuthSession = () => getServerSession(authOptions)
