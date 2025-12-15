@@ -72,6 +72,7 @@ export async function POST(req: Request) {
       accessToken,
       refreshToken: isRemember ? refreshToken : null,
       expiresIn,
+      email: user.email,
     });
   } catch (error) {
     console.error('Error signing in:', error);
