@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { Header } from 'antd/es/layout/layout';
 import { SessionProvider, useSession } from 'next-auth/react';
 import { useRequireAuth } from '@/app/hooks/useRequireAuth';
+import ProfileItem from './ProfileItem';
 
 const { Sider, Content } = Layout;
 
@@ -55,18 +56,25 @@ function SiderBar({ children }: SideBarProps) {
         : ''
       }
       <Layout>
-        <Header style={{ padding: 0, background: '#fff' }}>
-          <Button
-            type="text"
-            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            onClick={() => setCollapsed(!collapsed)}
-            style={{
-              fontSize: '16px',
-              width: 64,
-              height: 64,
-            }}
-          />
+      {session && (
+        <Header style={{ padding: 0, background: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <Button
+              type="text"
+              icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              onClick={() => setCollapsed(!collapsed)}
+              style={{
+                fontSize: '16px',
+                width: 64,
+                height: 64,
+              }}
+            />
+          </div>
+          <div style={{ marginRight: 30 }}>
+            <ProfileItem />
+          </div>
         </Header>
+      )}
         <Content>{children}</Content>
       </Layout>
     </Layout>
