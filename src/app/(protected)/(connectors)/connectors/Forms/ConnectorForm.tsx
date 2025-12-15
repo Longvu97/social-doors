@@ -123,7 +123,6 @@ export default function ConnectorForm({
         ...values,
         subtype,
         type: SUPPORT_TYPES.CONNECTOR,
-        userId: 'longvu123',
       };
 
       let newCredentials: CredentialType[] = [];

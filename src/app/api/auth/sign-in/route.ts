@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 
 import Entity from "@/app/lib/modals/entity";
 import dbConnect from "@/app/lib/MongodbConnection";
-import { UserType } from "@/const/types/use.type";
+import { UserType } from "@/const/types/user.type";
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 const AN_HOURS = 60 * 60;

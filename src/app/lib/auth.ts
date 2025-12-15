@@ -1,8 +1,6 @@
 import { NextAuthOptions, getServerSession } from 'next-auth';
-import CredentialProvider from 'next-auth/providers/credentials';
-import { UserType } from '@/const/types/use.type';
+import CredentialsProvider from 'next-auth/providers/credentials';
 import { API_URL } from '@/const/settings';
-import { JWT } from 'next-auth/jwt';
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -10,25 +8,25 @@ export const authOptions: NextAuthOptions = {
     maxAge: 60 * 60,
   },
   providers: [
-    CredentialProvider({
+    CredentialsProvider({
       credentials: {
         email: { label: 'email', type: 'email' },
         password: { label: 'password', type: 'password' },
         remember: { label: 'Remember', type: 'text' },
       },
-      async authorize(credentials): Promise<UserType | null> {
+      async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
           throw new Error('Email and password are required');
         }
 
         try {
           const response = await fetch(`${API_URL}/api/auth/sign-in`, {
-            method: 'post',
+            method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              email: credentials?.email,
-              password: credentials?.password,
-              remeber: credentials?.remember,
+              email: credentials.email,
+              password: credentials.password,
+              remember: credentials.remember,
             }),
           });
 
@@ -50,87 +48,66 @@ export const authOptions: NextAuthOptions = {
   },
   callbacks: {
     async jwt({ token, user }) {
-      const loginUser = user as UserType;
-      if (loginUser) {
-        const {
-          id,
-          image,
-          email,
-          username,
-          accessToken,
-          refreshToken,
-          expiresIn,
-        } = loginUser;
+      if (user) {
+        token.id = user.id;
+        token.email = user.email;
+        token.username = user.username;
+        token.picture = user.image;
+        token.accessToken = user.accessToken;
+        token.refreshToken = user.refreshToken;
+        token.expiresIn = Date.now() + ((user.expiresIn || 3600) * 1000);
 
-        return {
-          ...token,
-          id,
-          picture: image,
-          email,
-          username,
-          accessToken,
-          refreshToken,
-          expiresIn: Date.now() + ((expiresIn || 3600) * 1000),
-        };
+        return token;
       }
 
-      const expandedToken = token as JWT as {
-        accessToken?: string;
-        refreshToken?: string;
-        expiresIn?: number;
-      };
-      if (expandedToken.expiresIn && Date.now() < expandedToken.expiresIn) {
-        return expandedToken;
+      // Token still valid
+      if (token.expiresIn && Date.now() < token.expiresIn) {
+        return token;
       }
 
-      if (expandedToken.refreshToken) {
+      // Token expired, try to refresh
+      if (token.refreshToken) {
         try {
           const response = await fetch(`${API_URL}/api/auth/refresh`, {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              refresh_token: expandedToken.refreshToken,
+              refresh_token: token.refreshToken,
             }),
           });
           
           if (response.ok) {
             const refreshedTokens = await response.json();
             
-            expandedToken.accessToken = refreshedTokens.accessToken;
-            expandedToken.expiresIn = Date.now() + (refreshedTokens.expiresIn || 3600) * 1000;
+            token.accessToken = refreshedTokens.accessToken;
+            token.expiresIn = Date.now() + (refreshedTokens.expiresIn || 3600) * 1000;
             
             if (refreshedTokens.refreshToken) {
-              expandedToken.refreshToken = refreshedTokens.refreshToken;
+              token.refreshToken = refreshedTokens.refreshToken;
             }
             
-            return expandedToken;
+            return token;
           }
         } catch (error) {
           console.error('Error refreshing access token:', error);
-          return {
-            ...expandedToken,
-            accessToken: undefined,
-            expiresIn: undefined,
-          };
         }
       }
       
       return {
-        ...expandedToken,
+        ...token,
         accessToken: undefined,
+        refreshToken: undefined,
         expiresIn: undefined,
       };
     },
     async session({ session, token }) {
-      session.user = {
-        name: token.username as string | null | undefined,
-        email: token.email as string | null | undefined,
-        image: token.picture as string | null | undefined,
-      };
-      (session as typeof session & { accessToken?: string }).accessToken = (token as JWT & { accessToken?: string }).accessToken;
-      (session as typeof session & { refreshToken?: string }).refreshToken = (token as JWT & { refreshToken?: string }).refreshToken || undefined;
+      // Pass token data to session
+      session.user.id = token.id;
+      session.user.name = token.username;
+      session.user.email = token.email;
+      session.user.image = token.picture;
+      session.accessToken = token.accessToken;
+      session.refreshToken = token.refreshToken;
 
       return session;
     },
@@ -138,4 +115,4 @@ export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
 };
 
-export const getAuthSession = () => getServerSession(authOptions)
+export const getAuthSession = () => getServerSession(authOptions);

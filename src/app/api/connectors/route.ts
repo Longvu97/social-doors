@@ -3,18 +3,21 @@ import { NextResponse } from 'next/server';
 import Entity from '@/app/lib/modals/entity';
 import dbConnect from '@/app/lib/MongodbConnection';
 import { SUPPORT_TYPES } from '@/const/settings';
+import { requireAuthAPI } from '@/app/lib/auth-utils';
 
 export async function GET() {
   try {
-    /*
-    TODO: get user and use userId to fetch connector
-    const user = ...
-    */
+    const auth = await requireAuthAPI();
+    if (auth.error) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const userId = auth.session?.user.id;
+
     await dbConnect();
-    // TODO: update userId later
     let connectors = await Entity
       .find({
-        userId: 'longvu123',
+        userId,
         type: SUPPORT_TYPES.CONNECTOR,
       }, { accessToken: 0 })
       .sort({ createdAt: -1 })

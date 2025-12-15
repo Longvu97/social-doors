@@ -8,7 +8,8 @@ import dayjs, { Dayjs } from "dayjs";
 import upperfirst from 'lodash.upperfirst';
 import { v4 as uuidv4 } from 'uuid';
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import Link from 'next/link'
+import Link from 'next/link';
+import { useSession } from "next-auth/react";
 
 import { CONNECTOR_POST_STATUS, ENV, MAX_FILES_BY_POST_SUBTYPE } from "@/const/settings";
 import AvatarConnector from "@/components/AvatarConnector";
@@ -87,6 +88,7 @@ const ListConnector = React.memo(({
 ListConnector.displayName = 'ListConnector';
 
 export default function CreatePostView({ connectors, type: subtypePost }: { connectors: ConnectorType[], type: SubtypePostTypes }) {
+  const { data: session } = useSession();
   const currentDate: Dayjs = dayjs();
   const [message, contextHolderMessage] = messageComponent.useMessage();
 
@@ -247,8 +249,12 @@ export default function CreatePostView({ connectors, type: subtypePost }: { conn
   }  
 
   const onFinish = async ({ isSchedule }: { isSchedule: boolean }) => {
-    // TODO: replace with actual authenticated user id when auth is wired
-    const userId = 'longvu97';
+    const userId = session?.user.id;
+    if (!userId) {
+      message.error('User not found');
+
+      return;
+    }
 
     const response = await fetch(`/api/s3-credentials?userId=${userId}`, { next: { revalidate: 3600 }});
     const creds = await response.json();
@@ -312,9 +318,6 @@ export default function CreatePostView({ connectors, type: subtypePost }: { conn
 
     await mutatePost(payload);
   }
-
-  console.log({ cusDescription });
-  
 
   return (
     <Row>
