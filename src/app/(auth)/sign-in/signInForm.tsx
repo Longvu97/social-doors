@@ -5,7 +5,7 @@ import type { FormProps } from 'antd';
 import { Button, Checkbox, Form, Input, message as messageComponent } from 'antd';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 
 import { emailRules } from '../utils';
 
@@ -16,6 +16,7 @@ type FieldType = {
 };
 
 export default function SigninForm() {
+  const { update } = useSession();
   const [message, messgeProvider] = messageComponent.useMessage();
   const router = useRouter();
 
@@ -26,7 +27,7 @@ export default function SigninForm() {
     const { email, password, remember } = values;
     
     const response = await signIn("credentials", {
-      redirect: false,
+      redirect: true,
       email,
       password,
       remember,
@@ -39,9 +40,9 @@ export default function SigninForm() {
       return;
     }
 
-    if (response) {
-      message.success('Sign in successfully!!');
-
+    if (response?.ok) {
+      message.success('Sign in successfully!');
+      await update();
       router.push('/');
     }
 

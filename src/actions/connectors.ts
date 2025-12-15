@@ -7,6 +7,7 @@ import Entity from '@/app/lib/modals/entity';
 import dbConnect from '@/app/lib/MongodbConnection';
 import { CONNECTOR_STATUSES, FACEBOOK_URL, SUPPORT_SUBTYPES } from '@/const/settings';
 import { ConnectorType, CredentialType, SubtypeType } from '@/const/types/connector.type';
+import { requireAuthAPI } from '@/app/lib/auth-utils';
 
 async function getFbAvatar(credential: CredentialType) {
   const { id, access_token } = credential;
@@ -39,6 +40,11 @@ export async function getAvatar(
 }
 
 export async function mutateConnector(payload: ConnectorType, credentials: CredentialType[], reauth: boolean) {
+  const auth = await requireAuthAPI();
+  if (auth.error) {
+    throw new Error(auth.error);
+  }
+
   await dbConnect();
 
   if (payload.id) {
@@ -71,6 +77,7 @@ export async function mutateConnector(payload: ConnectorType, credentials: Crede
           avatar,
           status: CONNECTOR_STATUSES.AUTHORIZED,
           platformId: credential.id,
+          userId: auth.session?.user.id,
         };
 
         if (payload.subtype === SUPPORT_SUBTYPES.FACEBOOK) {
@@ -94,6 +101,11 @@ export async function mutateConnector(payload: ConnectorType, credentials: Crede
 }
 
 export async function removeConnector(id: string) {
+  const auth = await requireAuthAPI();
+  if (auth.error) {
+    throw new Error(auth.error);
+  }
+
   await dbConnect();
   await Entity.findByIdAndDelete(id);
 

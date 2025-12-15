@@ -9,7 +9,6 @@ import { SIDEBAR } from '@/const/settings';
 import Image from 'next/image';
 import { Header } from 'antd/es/layout/layout';
 import { SessionProvider, useSession } from 'next-auth/react';
-import { useRequireAuth } from '@/app/hooks/useRequireAuth';
 import ProfileItem from './ProfileItem';
 
 const { Sider, Content } = Layout;
@@ -19,7 +18,6 @@ type SideBarProps = {
 };
 
 function SiderBar({ children }: SideBarProps) {
-  useRequireAuth();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const { data: session } = useSession();
