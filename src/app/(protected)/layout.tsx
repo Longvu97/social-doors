@@ -1,4 +1,4 @@
-import { requireAuth } from "../lib/auth-utils";
+import { requireAuth } from "../../lib/auth-utils";
 
 export default async function ProtectedLayout({
   children,

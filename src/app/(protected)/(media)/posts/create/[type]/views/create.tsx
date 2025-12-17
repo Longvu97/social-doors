@@ -2,9 +2,9 @@
 
 import { CopyOutlined, InboxOutlined } from "@ant-design/icons";
 import type { UploadProps, UploadFile } from 'antd';
-import { Col, Input, Row, Typography, Upload, Button, message as messageComponent, Space, DatePicker, Select, ConfigProvider } from "antd";
-import React, { useCallback, useMemo, useState } from "react";
-import dayjs, { Dayjs } from "dayjs";
+import { Col, Input, Row, Typography, Upload, Button, message as messageComponent, Space, DatePicker, Select, ConfigProvider, Skeleton } from "antd";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Dayjs } from "dayjs";
 import upperfirst from 'lodash.upperfirst';
 import { v4 as uuidv4 } from 'uuid';
 import { PutObjectCommand } from "@aws-sdk/client-s3";
@@ -14,7 +14,7 @@ import { useSession } from "next-auth/react";
 import { CONNECTOR_POST_STATUS, ENV, MAX_FILES_BY_POST_SUBTYPE } from "@/const/settings";
 import AvatarConnector from "@/components/AvatarConnector";
 import { mutatePost } from "@/actions/post";
-import { s3Client } from "@/app/lib/s3Client";
+import { s3Client } from "@/lib/s3Client";
 import { ConnectorType } from "@/const/types/connector.type";
 import { CONNECTORS } from "@/app/(protected)/(connectors)/connectors/const";
 
@@ -28,6 +28,7 @@ import {
   SubtypePostTypes,
 } from "@/const/types/post.type";
 import { mapMimeToSupported } from "@/const/utils";
+import dayjsClient from "@/lib/dayjs";
 
 const { TextArea } = Input;
 const { Dragger } = Upload;
@@ -87,13 +88,19 @@ const ListConnector = React.memo(({
 
 ListConnector.displayName = 'ListConnector';
 
-export default function CreatePostView({ connectors, type: subtypePost }: { connectors: ConnectorType[], type: SubtypePostTypes }) {
+export default function CreatePostView({ type: subtypePost }: { type: SubtypePostTypes }) {
   const { data: session } = useSession();
-  const currentDate: Dayjs = dayjs();
+  const currentDate: Dayjs = dayjsClient();
+  
   const [message, contextHolderMessage] = messageComponent.useMessage();
 
+  const [loading, setLoading] = useState(false);
+
+  const [loadingConnector, setLoadingConnector] = useState(false);
+  const [connectors, setConnectors] = useState<ConnectorType[]>([]);
+
   const [selectedConnectors, setSelectedConnectors] = useState<ConnectorType[]>([]);
-  const [dateTimeSchedule, setDateTimeSchedule] = useState<Dayjs>(currentDate);
+  const [dateTimeSchedule, setDateTimeSchedule] = useState<Dayjs>(currentDate.add(1, 'minute'));
 
   // states about files
   const [fileList, setFileList] = useState<UploadFile[]>([]);
@@ -107,7 +114,26 @@ export default function CreatePostView({ connectors, type: subtypePost }: { conn
   const [selectedFollowDes, setSelectedFollowDes] = useState<{ type: string; values: string[] }>({ type: '', values: [] });
   const [cusDescription, setCusDescription] = useState<string>('');
 
-  const isDisabledPost = selectedConnectors.length === 0 || (ListFiles.length === 0 && !description);
+  const isDisabledPost = selectedConnectors.length === 0 || (ListFiles.length === 0 && !description) || !description;
+
+  const fetchConnectors = async () => {
+    try {
+      setLoadingConnector(true);
+      const response = await fetch('/api/connectors');
+      if (response.ok) {
+        const connectors: ConnectorType[] = await response.json();
+        setConnectors(connectors);
+      }
+    } catch (error) {
+      console.error('Failed to fetch connectors:', error);
+    } finally {
+      setLoadingConnector(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchConnectors();
+  }, []);
 
   const descriptionFollowOptions = [{
     value: 'none',
@@ -201,7 +227,7 @@ export default function CreatePostView({ connectors, type: subtypePost }: { conn
       return {}
     }
 
-    const now = dayjs();
+    const now = dayjsClient();
     const isToday = current.isSame(now, 'day');
 
     return {
@@ -211,10 +237,10 @@ export default function CreatePostView({ connectors, type: subtypePost }: { conn
           : [],
       disabledMinutes: () =>
         isToday && current.hour() === now.hour()
-          ? Array.from({ length: now.minute() }, (_, i) => i)
+          ? Array.from({ length: now.minute() + 1 }, (_, i) => i)
           : [],
     };
-  }
+  }  
 
   const onChangeSelectedDesFollow = (type: string, values: Array<string>) => {
     const newValues = values.map((val) => {
@@ -249,74 +275,85 @@ export default function CreatePostView({ connectors, type: subtypePost }: { conn
   }  
 
   const onFinish = async ({ isSchedule }: { isSchedule: boolean }) => {
-    const userId = session?.user.id;
-    if (!userId) {
-      message.error('User not found');
+    setLoading(true);
+    try {
+      const userId = session?.user.id;
+      if (!userId) {
+        message.error('User not found');
 
-      return;
-    }
-
-    const response = await fetch(`/api/s3-credentials?userId=${userId}`, { next: { revalidate: 3600 }});
-    const creds = await response.json();
-    const s3 = s3Client(creds);
-    
-    const uploadId = uuidv4();
-
-    const fileUploads: PostFileType[] = fileList.map(({ name, type, size }) => ({
-      name,
-      type: mapMimeToSupported(type),
-      size: typeof size === 'number' ? size : undefined,
-    }));
-    await Promise.all(fileList.map(async ({ name, originFileObj, type }) => {
-      const path = `${userId}/${uploadId}/${name}`;
-
-      const arrayBuffer = originFileObj ? await originFileObj.arrayBuffer() : undefined;
-
-      if (!arrayBuffer) return;
-
-      const body = new Uint8Array(arrayBuffer);
-
-      const uploadParams = new PutObjectCommand({
-        Bucket: `social-doors-post-${ENV}`,
-        Key: path,
-        Body: body,
-        ContentType: type,
-      });
-
-      try {
-        await s3.send(uploadParams);
-      } catch (err: unknown) {
-        if (err instanceof Error && err.name === 'ExpiredToken') {
-          console.log('Your upload session has expired. Please refresh and try again.');
-        } else if (err instanceof Error) {
-          console.log('Upload failed: ' + (err.message || 'Unknown error'));
-        } else {
-          console.log('Upload failed due to an unknown error');
-        }
-        throw err;
+        return;
       }
-    }));
 
-    const connectorMatching: PostConnectorMapType = {};
-    for (const { id, platformId } of selectedConnectors) {
-      connectorMatching[id] = {
-        status: CONNECTOR_POST_STATUS.PROCCESSING,
-        platformId,
+      const response = await fetch(`/api/s3-credentials?userId=${userId}`, { next: { revalidate: 3600 }});
+      const creds = await response.json();
+      const s3 = s3Client(creds);
+      
+      const uploadId = uuidv4();
+
+      const fileUploads: PostFileType[] = fileList.map(({ name, type, size }) => ({
+        name,
+        type: mapMimeToSupported(type),
+        size: typeof size === 'number' ? size : undefined,
+      }));
+      await Promise.all(fileList.map(async ({ name, originFileObj, type }) => {
+        const path = `${userId}/${uploadId}/${name}`;
+
+        const arrayBuffer = originFileObj ? await originFileObj.arrayBuffer() : undefined;
+
+        if (!arrayBuffer) return;
+
+        const body = new Uint8Array(arrayBuffer);
+
+        const uploadParams = new PutObjectCommand({
+          Bucket: `social-doors-post-${ENV}`,
+          Key: path,
+          Body: body,
+          ContentType: type,
+        });
+
+        try {
+          await s3.send(uploadParams);
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === 'ExpiredToken') {
+            console.log('Your upload session has expired. Please refresh and try again.');
+          } else if (err instanceof Error) {
+            console.log('Upload failed: ' + (err.message || 'Unknown error'));
+          } else {
+            console.log('Upload failed due to an unknown error');
+          }
+          throw err;
+        }
+      }));
+
+      const connectorMatching: PostConnectorMapType = {};
+      for (const { id, platformId } of selectedConnectors) {
+        connectorMatching[id] = {
+          status: CONNECTOR_POST_STATUS.PROCCESSING,
+          platformId,
+        };
+      }
+
+      console.log({ dateTimeSchedule: dayjsClient(dateTimeSchedule).utc() });
+      
+      const payload = {
+        connectors: connectorMatching,
+        description,
+        customDescriptions: descriptionByFollow,
+        scheduleTime: isSchedule && dateTimeSchedule ? dayjsClient(dateTimeSchedule).utc().unix() : undefined,
+        files: fileUploads,
+        isSchedule,
+        uploadId,
+        userId,
+        subtype: subtypePost,
       };
-    }
-    
-    const payload = {
-      connectors: connectorMatching,
-      description,
-      customDescriptions: descriptionByFollow,
-      scheduleTime: isSchedule && dateTimeSchedule ? dateTimeSchedule.format('YYYY-MM-DD HH:mm') : undefined,
-      files: fileUploads,
-      isSchedule,
-      uploadId,
-      userId,
-    };
 
-    await mutatePost(payload);
+      // await mutatePost(payload);
+    } catch (error) {
+      console.log('mutate post', 'error', error);
+      message.error('Failed to create post. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -335,15 +372,19 @@ export default function CreatePostView({ connectors, type: subtypePost }: { conn
           <Space direction="vertical" size="small" style={{ width: '100%' }}>
             <Row gutter={16}>
               <Col><Title level={4}>Connectors</Title></Col>
-              <Col>
-                {connectors.length && selectedConnectors.length === connectors.length
-                  ? <Button onClick={() => setSelectedConnectors([])}>Discard All</Button> 
-                  : <Button
-                      onClick={() => setSelectedConnectors(connectors)}
-                      disabled={!connectors.length}
-                    >Select all</Button>
-                }
-              </Col>
+              {loadingConnector
+                ? <Skeleton loading={loadingConnector} active avatar />
+                :
+                  <Col>
+                    {connectors.length && selectedConnectors.length === connectors.length
+                      ? <Button onClick={() => setSelectedConnectors([])}>Discard All</Button> 
+                      : <Button
+                          onClick={() => setSelectedConnectors(connectors)}
+                          disabled={!connectors.length}
+                        >Select all</Button>
+                    }
+                  </Col>
+              }
             </Row>
             <Space size={28} direction="horizontal">
               {connectors.length
@@ -469,6 +510,7 @@ export default function CreatePostView({ connectors, type: subtypePost }: { conn
               disabled={!!isDisabledPost}
               style={{ backgroundColor: '#f2e8df', color: '#fb8159'}}
               onClick={() => onFinish({ isSchedule: false })}
+              loading={loading}
             >
               Post Now
             </Button>
@@ -480,16 +522,18 @@ export default function CreatePostView({ connectors, type: subtypePost }: { conn
               }}
               onClick={() => onFinish({ isSchedule: true })}
               className="no-hover-color"
+              loading={loading}
             >
               Schedule
             </Button>
             <DatePicker
-              defaultValue={dateTimeSchedule}
+              value={dateTimeSchedule}
               showTime={{ format: 'HH:mm' }}
               format="YYYY-MM-DD HH:mm"
               onChange={(value) => setDateTimeSchedule(value)}
-              disabledDate={(current) => current && current < dayjs().startOf('day')}
+              disabledDate={(current) => current && current < dayjsClient().startOf('day')}
               disabledTime={disabledTime}
+              onOpenChange={() => setDateTimeSchedule(dayjsClient().add(1, 'minute'))}
             />
           </Space>
         </Row>

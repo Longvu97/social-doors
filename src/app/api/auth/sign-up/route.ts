@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import bcrypt from 'bcrypt';
 
-import dbConnect from "@/app/lib/MongodbConnection";
-import Entity from "@/app/lib/modals/entity";
+import dbConnect from "@/lib/MongodbConnection";
+import Entity from "@/lib/modals/entity";
 import { REGEX_EMAIL, SUPPORT_TYPES } from "@/const/settings";
 
 export async function POST(req: Request) {

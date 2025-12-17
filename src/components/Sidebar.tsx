@@ -8,8 +8,9 @@ import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
 import { SIDEBAR } from '@/const/settings';
 import Image from 'next/image';
 import { Header } from 'antd/es/layout/layout';
-import { SessionProvider, useSession } from 'next-auth/react';
+import { SessionProvider } from 'next-auth/react';
 import ProfileItem from './ProfileItem';
+import { useRequireAuth } from '@/app/hooks/useRequireAuth';
 
 const { Sider, Content } = Layout;
 
@@ -20,7 +21,7 @@ type SideBarProps = {
 function SiderBar({ children }: SideBarProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
-  const { data: session } = useSession();
+  const { session } = useRequireAuth();
 
   return (
     <Layout style={{ minHeight: '100vh' }}>

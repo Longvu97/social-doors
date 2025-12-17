@@ -1,8 +1,8 @@
 'use server';
 
-import { requireAuthAPI } from '@/app/lib/auth-utils';
-import Entity from '@/app/lib/modals/entity';
-import dbConnect from '@/app/lib/MongodbConnection';
+import { requireAuthAPI } from '@/lib/auth-utils';
+import Entity from '@/lib/modals/entity';
+import dbConnect from '@/lib/MongodbConnection';
 import { SUPPORT_TYPES } from '@/const/settings';
 import { PostType } from '@/const/types/post.type';
 

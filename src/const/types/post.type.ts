@@ -44,11 +44,12 @@ export type PostType = {
   connectors: PostConnectorMapType;
   description: string;
   customDescriptions: CustomDescriptionType | undefined;
-  scheduleTime?: string;
+  scheduleTime?: number;
   isSchedule: boolean,
-  files: PostFileType[]
+  files: PostFileType[];
   uploadId?: string;
   userId: string;
+  subtype: SubtypePostTypes;
 }
 
 export type PostConnectorMapType = Record<string, ConnectorPostType>;
