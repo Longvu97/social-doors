@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AppstoreOutlined, ApiOutlined, YoutubeOutlined, CloudUploadOutlined, PlusCircleOutlined } from '@ant-design/icons';
 import { ConnectorPostStatusTypes, SubtypePostTypes } from './types/post.type';
+import { SubtypeType } from './types/connector.type';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -12,6 +13,13 @@ export const FACEBOOK_URL = `${BASE_FACEBOOK_URL}/${FACEBOOK_API_VERSION}`;
 export const ENV = process.env.ENV || 'dev';
 
 export const AWS_REGION = process.env.AWS_REGION;
+
+export const AWS_ACCOUNT_ID = process.env.AWS_ACCOUNT_ID;
+
+export const PUBLISH_QUEUES: Record<SubtypeType, string> = {
+  facebook: `https://sqs.${AWS_REGION}.amazonaws.com/${AWS_ACCOUNT_ID}/social-doors-facebook-publish-${ENV}.fifo`,
+  threads: '',
+};
 
 type BaseSidebarItem = {
   key: string;
