@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 
-import Entity from "@/app/lib/modals/entity";
-import dbConnect from "@/app/lib/MongodbConnection";
+import Entity from "@/lib/modals/entity";
+import dbConnect from "@/lib/MongodbConnection";
 import { UserType } from "@/const/types/user.type";
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;

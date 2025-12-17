@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 
-import Entity from '@/app/lib/modals/entity';
-import dbConnect from '@/app/lib/MongodbConnection';
+import Entity from '@/lib/modals/entity';
+import dbConnect from '@/lib/MongodbConnection';
 import { SUPPORT_TYPES } from '@/const/settings';
-import { requireAuthAPI } from '@/app/lib/auth-utils';
+import { requireAuthAPI } from '@/lib/auth-utils';
+import { Types } from 'mongoose';
 
 export async function GET() {
   try {
@@ -17,7 +18,7 @@ export async function GET() {
     await dbConnect();
     let connectors = await Entity
       .find({
-        userId,
+        userId: new Types.ObjectId(userId),
         type: SUPPORT_TYPES.CONNECTOR,
       }, { accessToken: 0 })
       .sort({ createdAt: -1 })

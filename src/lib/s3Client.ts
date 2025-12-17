@@ -10,7 +10,7 @@ type CredentialsType = {
 
 export function s3Client(creds: CredentialsType) {
   return new S3Client({
-    region: AWS_REGION,
+    region: AWS_REGION || 'ap-southeast-1',
     credentials: {
       accessKeyId: creds.accessKeyId,
       secretAccessKey: creds.secretAccessKey,

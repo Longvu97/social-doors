@@ -1,13 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { Document } from 'mongoose';
+import { Document, Types } from 'mongoose';
 
-import Entity from '@/app/lib/modals/entity';
-import dbConnect from '@/app/lib/MongodbConnection';
+import Entity from '@/lib/modals/entity';
+import dbConnect from '@/lib/MongodbConnection';
 import { CONNECTOR_STATUSES, FACEBOOK_URL, SUPPORT_SUBTYPES } from '@/const/settings';
 import { ConnectorType, CredentialType, SubtypeType } from '@/const/types/connector.type';
-import { requireAuthAPI } from '@/app/lib/auth-utils';
+import { requireAuthAPI } from '@/lib/auth-utils';
 
 async function getFbAvatar(credential: CredentialType) {
   const { id, access_token } = credential;
@@ -77,7 +77,7 @@ export async function mutateConnector(payload: ConnectorType, credentials: Crede
           avatar,
           status: CONNECTOR_STATUSES.AUTHORIZED,
           platformId: credential.id,
-          userId: auth.session?.user.id,
+          userId: new Types.ObjectId(auth.session?.user.id),
         };
 
         if (payload.subtype === SUPPORT_SUBTYPES.FACEBOOK) {

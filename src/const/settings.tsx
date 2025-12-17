@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AppstoreOutlined, ApiOutlined, UploadOutlined, YoutubeOutlined, CloudUploadOutlined, PlusCircleOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, ApiOutlined, YoutubeOutlined, CloudUploadOutlined, PlusCircleOutlined } from '@ant-design/icons';
 import { ConnectorPostStatusTypes, SubtypePostTypes } from './types/post.type';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -78,7 +78,7 @@ export const POST_SUBTYPES: Record<string, SubtypePostTypes> = {
 export const MAX_FILES_BY_POST_SUBTYPE: Record<SubtypePostTypes, { maxFiles: number, accept: string}> = {
   post: {
     maxFiles: 10,
-    accept: 'video/*,image/*'
+    accept: 'image/*'
   },
   video: {
     maxFiles: 1,

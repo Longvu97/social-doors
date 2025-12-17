@@ -1,7 +1,7 @@
 import { AssumeRoleCommand } from '@aws-sdk/client-sts';
 import { NextResponse } from 'next/server';
 
-import stsClient from '@/app/lib/stsClient';
+import stsClient from '@/lib/stsClient';
 import { ENV } from '@/const/settings';
 
 export async function GET(req: Request) {
