@@ -17,6 +17,7 @@ export function s3Client(creds: CredentialsType) {
       sessionToken: creds.sessionToken,
       expiration: creds.expiration ? new Date(creds.expiration) : undefined,
     },
+    requestChecksumCalculation: 'WHEN_REQUIRED',
   });
 }
 

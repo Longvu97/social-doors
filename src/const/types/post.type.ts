@@ -43,7 +43,7 @@ export type PostFileType = {
 export type PostType = {
   connectors: PostConnectorMapType;
   description: string;
-  customDescriptions: CustomDescriptionType | undefined;
+  customDescriptions?: CustomDescriptionType | undefined;
   scheduleTime?: number;
   isSchedule: boolean,
   files: PostFileType[];
