@@ -1,12 +1,14 @@
 'use client'
 
-import { DeleteOutlined, FileImageOutlined, PlayCircleOutlined } from "@ant-design/icons";
+import { ProgressMap } from "@/const/types/file.type";
+import { DeleteOutlined, FileImageOutlined, PlayCircleOutlined, LoadingOutlined, CheckCircleOutlined, CloseCircleOutlined } from "@ant-design/icons";
 import { Button, List, Modal, UploadFile } from "antd";
 
 type ListFilesProps = {
   fileList: UploadFile[];
   previewItem: UploadFile | null;
   previewVisible: boolean;
+  uploadProgressFiles: ProgressMap;
   handlePreview: (item: UploadFile) => void;
   handleDelete: (uid: string) => void;
   setPreviewVisible: (value: boolean) => void;
@@ -19,6 +21,7 @@ export default function ListFiles({
   handlePreview,
   handleDelete,
   setPreviewVisible,
+  uploadProgressFiles,
 }: ListFilesProps) {
   return (
     <div style={{ width: '100%' }}>
@@ -28,6 +31,10 @@ export default function ListFiles({
         renderItem={(item) => {
           const isVideo = item.type?.startsWith('video/');
           const isImage = item.type?.startsWith('image/');
+          const progress = uploadProgressFiles[item.name];
+          const isUploading = progress?.status === 'uploading';
+          const isCompleted = progress?.status === 'completed';
+          const isError = progress?.status === 'error';
 
           return (
             <List.Item style={{ height: '100%' }}>
@@ -64,6 +71,45 @@ export default function ListFiles({
                   }}
                   onClick={() => handlePreview(item)}
                 >
+                  {/* Upload Progress Overlay */}
+                  {progress && progress.status !== 'completed' && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: '100%',
+                        background: 'rgba(0, 0, 0, 0.6)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 1,
+                      }}
+                    >
+                      {isUploading && (
+                        <>
+                          <LoadingOutlined style={{ fontSize: '32px', color: '#fff', marginBottom: '8px' }} />
+                          <div style={{ color: '#fff', fontSize: '20px', fontWeight: 'bold' }}>
+                            {progress.percentage}%
+                          </div>
+                          {progress.total > 0 && (
+                            <div style={{ color: '#fff', fontSize: '12px', marginTop: '4px' }}>
+                              {(progress.loaded / (1024 * 1024)).toFixed(1)} MB / {(progress.total / (1024 * 1024)).toFixed(1)} MB
+                            </div>
+                          )}
+                        </>
+                      )}
+                      {isError && (
+                        <>
+                          <CloseCircleOutlined style={{ fontSize: '32px', color: '#ff4d4f', marginBottom: '8px' }} />
+                          <div style={{ color: '#fff', fontSize: '14px' }}>Upload Failed</div>
+                        </>
+                      )}
+                    </div>
+                  )}
+
                   {isVideo && item.preview && (
                     <>
                       <video
@@ -129,10 +175,17 @@ export default function ListFiles({
                       minWidth: 0,
                     }}
                   >
-                    {isVideo ? (
-                      <PlayCircleOutlined style={{ fontSize: '16px', color: '#1890ff' }} />
-                    ) : (
-                      <FileImageOutlined style={{ fontSize: '16px', color: '#52c41a' }} />
+                    {isUploading && <LoadingOutlined style={{ fontSize: '16px', color: '#1890ff' }} />}
+                    {isCompleted && <CheckCircleOutlined style={{ fontSize: '16px', color: '#52c41a' }} />}
+                    {isError && <CloseCircleOutlined style={{ fontSize: '16px', color: '#ff4d4f' }} />}
+                    {!progress && (
+                      <>
+                        {isVideo ? (
+                          <PlayCircleOutlined style={{ fontSize: '16px', color: '#1890ff' }} />
+                        ) : (
+                          <FileImageOutlined style={{ fontSize: '16px', color: '#52c41a' }} />
+                        )}
+                      </>
                     )}
                     <span
                       style={{

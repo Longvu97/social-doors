@@ -3,14 +3,14 @@
 import { CopyOutlined, InboxOutlined } from "@ant-design/icons";
 import type { UploadProps, UploadFile } from 'antd';
 import { Col, Input, Row, Typography, Upload, Button, message as messageComponent, Space, DatePicker, Select, ConfigProvider, Skeleton } from "antd";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Dayjs } from "dayjs";
-import upperfirst from 'lodash.upperfirst';
 import { v4 as uuidv4 } from 'uuid';
-import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client } from "@aws-sdk/client-s3";
 import Link from 'next/link';
 import { useSession } from "next-auth/react";
 import { useRouter } from 'next/navigation';
+import { Upload as UploadStorage } from "@aws-sdk/lib-storage";
 
 import { CONNECTOR_POST_STATUS, ENV, MAX_FILES_BY_POST_SUBTYPE } from "@/const/settings";
 import AvatarConnector from "@/components/AvatarConnector";
@@ -21,15 +21,16 @@ import { CONNECTORS } from "@/app/(protected)/(connectors)/connectors/const";
 
 import ListFiles from "./listFile";
 import {
-  CustomDescriptionType,
-  SelectDescriptionBySubtypeType,
-  SelectDescriptionByConnectorType,
+  // CustomDescriptionType,
+  // SelectDescriptionBySubtypeType,
+  // SelectDescriptionByConnectorType,
   PostFileType,
   PostConnectorMapType,
   SubtypePostTypes,
 } from "@/const/types/post.type";
 import { mapMimeToSupported } from "@/const/utils";
 import dayjsClient from "@/lib/dayjs";
+import { ProgressMap } from "@/const/types/file.type";
 
 const { TextArea } = Input;
 const { Dragger } = Upload;
@@ -89,10 +90,23 @@ const ListConnector = React.memo(({
 
 ListConnector.displayName = 'ListConnector';
 
+const VALIDATE_ENABLED_POST = {
+  post: (files: UploadFile[], description?: string): boolean => {
+    return !!(description?.trim() || files.length);
+  },
+  video: (files: UploadFile[]): boolean => {
+    return files.length > 0;
+  },
+};
+
 export default function CreatePostView({ type: subtypePost }: { type: SubtypePostTypes }) {
   const { data: session } = useSession();
   const currentDate: Dayjs = dayjsClient();
+  const s3Ref = useRef<S3Client | null>(null);
   const router = useRouter();
+  const uploadId = uuidv4();
+
+  const [uploadProgress, setUploadProgress] = useState<ProgressMap>({});
   
   const [message, contextHolderMessage] = messageComponent.useMessage();
 
@@ -111,12 +125,15 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
   
   // states about description
   const [description, setDescription] = useState<string>('');
-  const [descriptionByFollow, setDescriptionByFollow] = useState<CustomDescriptionType>();
-  const [descriptionFollow, setDescriptionFollow] = useState<string>('none');
-  const [selectedFollowDes, setSelectedFollowDes] = useState<{ type: string; values: string[] }>({ type: '', values: [] });
-  const [cusDescription, setCusDescription] = useState<string>('');
+  // const [descriptionByFollow, setDescriptionByFollow] = useState<CustomDescriptionType>();
+  // const [descriptionFollow, setDescriptionFollow] = useState<string>('none');
+  // const [selectedFollowDes, setSelectedFollowDes] = useState<{ type: string; values: string[] }>({ type: '', values: [] });
+  // const [cusDescription, setCusDescription] = useState<string>('');
 
-  const isDisabledPost = selectedConnectors.length === 0 || (ListFiles.length === 0 && !description) || !description;
+  const isDisabledPost = 
+    selectedConnectors.length === 0 ||
+    !VALIDATE_ENABLED_POST[subtypePost](fileList, description) ||
+    !(Object.values(uploadProgress).length && Object.values(uploadProgress).every(({ status }) => status === 'completed'));
 
   const fetchConnectors = async () => {
     try {
@@ -133,60 +150,71 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
     }
   };
 
+  const fetchTempToken = useCallback(async () => {
+    const userId = session?.user.id;
+    const response = await fetch(`/api/s3-credentials?userId=${userId}`, { next: { revalidate: 3600 }});
+    const creds = await response.json();
+    const s3 = s3Client(creds);
+
+    s3Ref.current = s3 as unknown as typeof s3Ref.current;
+  }, [session?.user.id])
+
   useEffect(() => {
     fetchConnectors();
-  }, []);
+    fetchTempToken();
+  }, [fetchTempToken]);
 
-  const descriptionFollowOptions = [{
-    value: 'none',
-    label: 'None',
-  }, {
-    value: 'type',
-    label: 'Type',
-  }, {
-    value: 'connector',
-    label: 'Connector',
-  }];
+  // const descriptionFollowOptions = [{
+  //   value: 'none',
+  //   label: 'None',
+  // }, {
+  //   value: 'type',
+  //   label: 'Type',
+  // }, {
+  //   value: 'connector',
+  //   label: 'Connector',
+  // }];
 
-  const isDisabledDesciption = !description || !selectedConnectors.length;
+  // const isDisabledDesciption = !description || !selectedConnectors.length;
   
-  const descConnectorTypes: SelectDescriptionBySubtypeType[] = Array.from(
-    new Set(selectedConnectors.map(({ subtype }) => subtype))
-  ).map((subtype) => {
-    const icon = CONNECTORS[subtype].icon;
-    return {
-      value: subtype,
-      label: (
-        <>
-          {icon}
-          {' '}
-          {upperfirst(subtype)}
-        </>
-      ),
-    };
-  });
+  // const descConnectorTypes: SelectDescriptionBySubtypeType[] = Array.from(
+  //   new Set(selectedConnectors.map(({ subtype }) => subtype))
+  // ).map((subtype) => {
+  //   const icon = CONNECTORS[subtype].icon;
+  //   return {
+  //     value: subtype,
+  //     label: (
+  //       <>
+  //         {icon}
+  //         {' '}
+  //         {upperfirst(subtype)}
+  //       </>
+  //     ),
+  //   };
+  // });
 
-  const descConnectors = useMemo<SelectDescriptionByConnectorType[]>(() => {
-    if (selectedConnectors.length) {
-      return selectedConnectors.map(({ id, subtype, name }) => {
-        const icon = CONNECTORS[subtype].icon;
-        return { 
-          value: `${id}#${name}`, 
-          label: (
-            <>
-              {icon}
-              {' '}
-              {name}
-            </>
-          )
-        };
-      });
-    }
+  // const descConnectors = useMemo<SelectDescriptionByConnectorType[]>(() => {
+  //   if (selectedConnectors.length) {
+  //     return selectedConnectors.map(({ id, subtype, name }) => {
+  //       const icon = CONNECTORS[subtype].icon;
+  //       return { 
+  //         value: `${id}#${name}`, 
+  //         label: (
+  //           <>
+  //             {icon}
+  //             {' '}
+  //             {name}
+  //           </>
+  //         )
+  //       };
+  //     });
+  //   }
 
-    return [{ value: 'all', label: 'All' }]
-  }, [selectedConnectors]);
+  //   return [{ value: 'all', label: 'All' }]
+  // }, [selectedConnectors]);
 
-  const handleUpload = ({ fileList: newFileList }: { fileList: UploadFile[] }) => {
+  const handleUpload = async ({ fileList: newFileList }: { fileList: UploadFile[] }) => {
+    const userId = session?.user.id;
     const updatedList = newFileList.map(item => {
       if (!item.url && item.originFileObj) {
         const blob = item.originFileObj;
@@ -196,8 +224,88 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
 
       return item;
     });
-    
+
+    const initialProgress: ProgressMap = {};
+    newFileList.forEach(({ name }) => {
+      initialProgress[name] = {
+        fileName: name,
+        loaded: 0,
+        total: 0,
+        percentage: 0,
+        status: 'pending',
+      };
+    });
+    setUploadProgress(initialProgress);
+
     setFileList(updatedList);
+
+    await Promise.all(newFileList.map(async ({ name, originFileObj }) => {
+      const path = `${userId}/${uploadId}/${name}`;
+
+      const arrayBuffer = originFileObj ? await originFileObj.arrayBuffer() : undefined;
+
+      if (!arrayBuffer) return;
+
+      const body = new Uint8Array(arrayBuffer);
+
+      const params = {
+        Bucket: `social-doors-post-${ENV}`,
+        Key: path,
+        Body: body,
+      }
+
+      try {
+        if (!s3Ref.current) {
+          throw new Error('S3 client is not initialized');
+        }
+
+        // Update status to uploading
+        setUploadProgress((prev) => ({
+          ...prev,
+          [name]: { ...prev[name], status: 'uploading' },
+        }));
+
+        const parallelUploads3 = new UploadStorage({
+          client: s3Ref.current as S3Client,
+          params,
+          queueSize: 4,
+          partSize: 1024 * 1024 * 5,
+        });
+
+        parallelUploads3.on('httpUploadProgress', (progress) => {
+          const loaded = progress.loaded || 0;
+          const total = progress.total || 0;
+          const percentage = total > 0 ? Math.round((loaded / total) * 100) : 0;
+
+          setUploadProgress((prev) => ({
+            ...prev,
+            [name]: {
+              ...prev[name],
+              loaded,
+              total,
+              percentage,
+              status: 'uploading',
+            },
+          }));
+        });
+
+        await parallelUploads3.done();
+
+        setUploadProgress((prev) => ({
+          ...prev,
+          [name]: { ...prev[name], percentage: 100, status: 'completed' },
+        }));
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'ExpiredToken') {
+          console.log('Your upload session has expired. Please refresh and try again.');
+        } else if (err instanceof Error) {
+          console.log('Upload failed: ' + (err.message || 'Unknown error'));
+        } else {
+          console.log('Upload failed due to an unknown error');
+        }
+        throw err;
+      }
+    }));
 
     return false;
   };
@@ -244,37 +352,37 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
     };
   }  
 
-  const onChangeSelectedDesFollow = (type: string, values: Array<string>) => {
-    const newValues = values.map((val) => {
-      if (val.indexOf('#') > -1) {
-        const [id] = val.split('#');
+  // const onChangeSelectedDesFollow = (type: string, values: Array<string>) => {
+  //   const newValues = values.map((val) => {
+  //     if (val.indexOf('#') > -1) {
+  //       const [id] = val.split('#');
 
-        return id;
-      }
+  //       return id;
+  //     }
 
-      return val;
-    });
+  //     return val;
+  //   });
 
-    setSelectedFollowDes({
-      values: newValues,
-      type,
-    })
-  };
+  //   setSelectedFollowDes({
+  //     values: newValues,
+  //     type,
+  //   })
+  // };
 
   const onChangeDescription = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { value } = e.target;
     setDescription(value);
   }
 
-  const onUpdateCustomDescription = () => {
-    const keys = selectedFollowDes.values;
-    const descriptionMaps = { ...descriptionByFollow };
-    keys.forEach((key) => {
-      (descriptionMaps as Record<string, string>)[key] = cusDescription;
-    });
+  // const onUpdateCustomDescription = () => {
+  //   const keys = selectedFollowDes.values;
+  //   const descriptionMaps = { ...descriptionByFollow };
+  //   keys.forEach((key) => {
+  //     (descriptionMaps as Record<string, string>)[key] = cusDescription;
+  //   });
 
-    setDescriptionByFollow(descriptionMaps);
-  }  
+  //   setDescriptionByFollow(descriptionMaps);
+  // }  
 
   const onFinish = async ({ isSchedule }: { isSchedule: boolean }) => {
     setLoading(true);
@@ -286,48 +394,12 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
         return;
       }
 
-      let uploadId: string | undefined = undefined;
       let fileUploads: PostFileType[] = [];
       if (fileList.length) {
-        const response = await fetch(`/api/s3-credentials?userId=${userId}`, { next: { revalidate: 3600 }});
-        const creds = await response.json();
-        const s3 = s3Client(creds);
-        
-        uploadId = uuidv4();
-
         fileUploads = fileList.map(({ name, type, size }) => ({
           name,
           type: mapMimeToSupported(type),
           size: typeof size === 'number' ? size : undefined,
-        }));
-        await Promise.all(fileList.map(async ({ name, originFileObj, type }) => {
-          const path = `${userId}/${uploadId}/${name}`;
-  
-          const arrayBuffer = originFileObj ? await originFileObj.arrayBuffer() : undefined;
-  
-          if (!arrayBuffer) return;
-  
-          const body = new Uint8Array(arrayBuffer);
-  
-          const uploadParams = new PutObjectCommand({
-            Bucket: `social-doors-post-${ENV}`,
-            Key: path,
-            Body: body,
-            ContentType: type,
-          });
-  
-          try {
-            await s3.send(uploadParams);
-          } catch (err: unknown) {
-            if (err instanceof Error && err.name === 'ExpiredToken') {
-              console.log('Your upload session has expired. Please refresh and try again.');
-            } else if (err instanceof Error) {
-              console.log('Upload failed: ' + (err.message || 'Unknown error'));
-            } else {
-              console.log('Upload failed due to an unknown error');
-            }
-            throw err;
-          }
         }));
       }
 
@@ -343,11 +415,11 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
       const payload = {
         connectors: connectorMatching,
         description,
-        customDescriptions: descriptionByFollow,
+        // customDescriptions: descriptionByFollow,
         scheduleTime: isSchedule && dateTimeSchedule ? dayjsClient(dateTimeSchedule).utc().unix() : undefined,
         files: fileUploads,
         isSchedule,
-        uploadId,
+        uploadId: fileUploads.length ? uploadId : undefined,
         userId,
         subtype: subtypePost,
       };
@@ -426,7 +498,7 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
               size="middle"
               onChange={(e) => onChangeDescription(e)}
             />
-            <Row gutter={16}>
+            {/* <Row gutter={16}>
               <Col>
                 <Title level={5}>Customize follow:</Title>
               </Col>
@@ -486,10 +558,10 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
                   size="middle"
                   onChange={(e) => setCusDescription(e.target.value)}
                 /> : '' 
-            }
+            } */}
             <Title level={4}>Files</Title>
             <DraggerFiles uploadProps={{
-              multiple: true,
+              multiple: subtypePost !== 'video',
               accept: MAX_FILES_BY_POST_SUBTYPE[subtypePost].accept,
               beforeUpload: () => false,
               fileList: fileList,
@@ -505,6 +577,7 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
                 handlePreview={handlePreview}
                 handleDelete={handleDelete}
                 setPreviewVisible={setPreviewVisible}
+                uploadProgressFiles={uploadProgress}
               /> 
             ): ''}
           </Space>
