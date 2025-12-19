@@ -72,7 +72,7 @@ function getPages(userId: string, userAccessToken: string): Promise<any[]> {
   });
 }
 
-function getLongLivedToken(clientId?: string, clienSecret?: string, userId: string, userAccessToken: string): Promise<any[]> {
+function getLongLivedToken(clientId?: string, clienSecret?: string, userId?: string, userAccessToken?: string): Promise<any[]> {
   return new Promise((resolve, reject) => {
     if (typeof window === "undefined" || !window.FB) {
       reject(new Error("Facebook SDK not loaded"));
