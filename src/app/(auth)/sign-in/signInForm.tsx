@@ -43,7 +43,7 @@ export default function SigninForm() {
     if (response?.ok) {
       message.success('Sign in successfully!');
       await update();
-      router.push('/');
+      router.push('/posts');
     }
 
     setLoading(false);

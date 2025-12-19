@@ -12,7 +12,7 @@ export default function SigninView() {
 
   useEffect(() => {
     if (session) {
-      router.push('/');
+      router.push('/posts');
   
       router.refresh();
     }

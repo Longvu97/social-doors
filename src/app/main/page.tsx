@@ -1,7 +1,7 @@
-import MainView from "./view";
+import Post from "../(protected)/(media)/posts/page";
 
 export default function Main() {
   return (
-    <MainView />
+    <Post />
   )
 }
