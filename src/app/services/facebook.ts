@@ -1,138 +1,184 @@
-// Ensure TS knows about extended Window (for in-file type safety)
+export {}; // required for global augmentation
+
+/* =====================
+   Facebook Types
+===================== */
+
+interface FBAuthResponse {
+  accessToken: string;
+  userID: string;
+  expiresIn: number;
+  signedRequest: string;
+  graphDomain: string;
+  data_access_expiration_time: number;
+}
+
+type FBLoginStatus = 'connected' | 'not_authorized' | 'unknown';
+
+interface FBLoginResponse {
+  authResponse?: FBAuthResponse;
+  status: FBLoginStatus;
+}
+
+interface FBInitConfig {
+  appId: string;
+  cookie: boolean;
+  xfbml: boolean;
+  version: string;
+}
+
+interface FBApiError {
+  message?: string;
+  type?: string;
+  code?: number;
+}
+
+interface FBApiResponse<T = unknown> {
+  data?: T;
+  error?: FBApiError;
+  access_token?: string;
+}
+
+/* =====================
+   Global Window
+===================== */
+
 declare global {
   interface Window {
     FB?: {
-      init: (config: {
-        appId: string;
-        cookie: boolean;
-        xfbml: boolean;
-        version: string;
-      }) => void;
+      init: (config: FBInitConfig) => void;
+
       login: (
-        callback: (response: {
-          authResponse?: {
-            accessToken: string;
-            userID: string;
-            expiresIn: number;
-            signedRequest: string;
-            graphDomain: string;
-            data_access_expiration_time: number;
-          };
-          status: 'connected' | 'not_authorized' | 'unknown';
-        }) => void,
+        callback: (response: FBLoginResponse) => void,
         options?: { scope?: string }
       ) => void;
+
       getLoginStatus: (
-        callback: (response: {
-          authResponse?: {
-            accessToken: string;
-            userID: string;
-            expiresIn: number;
-            signedRequest: string;
-            graphDomain: string;
-            data_access_expiration_time: number;
-          };
-          status: 'connected' | 'not_authorized' | 'unknown';
-        }) => void
+        callback: (response: FBLoginResponse) => void
       ) => void;
-      logout: (callback: (response: any) => void) => void;
-      api: (path: string, params: any, callback: (response: any) => void) => void;
+
+      logout: (callback: (response: unknown) => void) => void;
+
+      api: (
+        path: string,
+        params: Record<string, unknown>,
+        callback: (response: FBApiResponse) => void
+      ) => void;
     };
+
     fbAsyncInit?: () => void;
   }
 }
 
-const SCOPES = 'email,public_profile,pages_show_list,pages_manage_posts,pages_read_engagement';
+/* =====================
+   Constants
+===================== */
 
-/**
- * Retrieves the list of Facebook Pages managed by the user.
- * @param userId The Facebook user ID.
- * @param userAccessToken The user's access token.
- * @returns A Promise resolving to the array of pages, or rejects with an error.
- */
-function getPages(userId: string, userAccessToken: string): Promise<any[]> {
+const SCOPES =
+  'email,public_profile,pages_show_list,pages_manage_posts,pages_read_engagement';
+
+/* =====================
+   Helpers
+===================== */
+
+interface FacebookPage {
+  id: string;
+  name: string;
+  access_token: string;
+}
+
+function getPages(
+  userId: string,
+  userAccessToken: string
+): Promise<FacebookPage[]> {
   return new Promise((resolve, reject) => {
-    if (typeof window === "undefined" || !window.FB) {
-      reject(new Error("Facebook SDK not loaded"));
+    if (typeof window === 'undefined' || !window.FB) {
+      reject(new Error('Facebook SDK not loaded'));
       return;
     }
 
     window.FB.api(
       `/${userId}/accounts`,
       { access_token: userAccessToken },
-      (response: any) => {
-        if (response && !response.error) {
-          resolve(response.data);
+      (response) => {
+        if (response?.data && !response.error) {
+          resolve(response.data as FacebookPage[]);
         } else {
-          console.error("Error fetching pages:", response?.error);
-          reject(response?.error || new Error("Unknown error fetching pages"));
+          reject(response?.error ?? new Error('Failed to fetch pages'));
         }
       }
     );
   });
 }
 
-function getLongLivedToken(clientId?: string, clienSecret?: string, userId?: string, userAccessToken?: string): Promise<any[]> {
+function getLongLivedToken(
+  clientId: string,
+  clientSecret: string,
+  userId: string,
+  userAccessToken: string
+): Promise<{ userId: string; accessToken: string }> {
   return new Promise((resolve, reject) => {
-    if (typeof window === "undefined" || !window.FB) {
-      reject(new Error("Facebook SDK not loaded"));
+    if (typeof window === 'undefined' || !window.FB) {
+      reject(new Error('Facebook SDK not loaded'));
       return;
     }
 
     window.FB.api(
-      `/oauth/access_token`,
+      '/oauth/access_token',
       {
         grant_type: 'fb_exchange_token',
         client_id: clientId,
-        client_secret: clienSecret,
+        client_secret: clientSecret,
         fb_exchange_token: userAccessToken,
       },
-      (response: any) => {
-        if (response && !response.error) {
-          resolve([userId, response.access_token]);
+      (response) => {
+        if (response?.access_token && !response.error) {
+          resolve({
+            userId,
+            accessToken: response.access_token,
+          });
         } else {
-          console.error("Error fetching pages:", response?.error);
-          reject(response?.error || new Error("Unknown error fetching pages"));
+          reject(response?.error ?? new Error('Failed to exchange token'));
         }
       }
     );
   });
 }
 
-export const initFacebookSDK = (appId: string, version: string): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    // Check if SDK is already loaded
-    if (typeof window !== "undefined" && window.FB) {
+/* =====================
+   SDK Init
+===================== */
+
+export const initFacebookSDK = (
+  appId: string,
+  version: string
+): Promise<void> =>
+  new Promise((resolve, reject) => {
+    if (typeof window !== 'undefined' && window.FB) {
       resolve();
       return;
     }
 
-    // Check if script is already being loaded
-    if (typeof window !== "undefined" && document.getElementById('facebook-jssdk')) {
-      // Wait for existing initialization
-      const checkInterval = setInterval(() => {
+    if (document.getElementById('facebook-jssdk')) {
+      const interval = setInterval(() => {
         if (window.FB) {
-          clearInterval(checkInterval);
+          clearInterval(interval);
           resolve();
         }
       }, 100);
       return;
     }
 
-    // Set up initialization callback
-    window.fbAsyncInit = function () {
-      if (window.FB) {
-        window.FB.init({
-          appId,
-          cookie: true,
-          xfbml: true,
-          version
-        });
-      }
+    window.fbAsyncInit = () => {
+      window.FB?.init({
+        appId,
+        cookie: true,
+        xfbml: true,
+        version,
+      });
       resolve();
     };
 
-    // Load the Facebook SDK script
     const script = document.createElement('script');
     script.id = 'facebook-jssdk';
     script.src = 'https://connect.facebook.net/en_US/sdk.js';
@@ -140,42 +186,49 @@ export const initFacebookSDK = (appId: string, version: string): Promise<void> =
     script.defer = true;
     script.crossOrigin = 'anonymous';
 
-    script.onerror = () => {
+    script.onerror = () =>
       reject(new Error('Failed to load Facebook SDK'));
-    };
 
     document.body.appendChild(script);
   });
-};
 
-export const fbLogin = (clientId?: string, clientSecret?: string): Promise<{
-  pages?: any[];
-}> => {
-  return new Promise((resolve, reject) => {
+/* =====================
+   Login
+===================== */
+
+export const fbLogin = (
+  clientId: string,
+  clientSecret: string
+): Promise<{ pages: FacebookPage[] }> =>
+  new Promise((resolve, reject) => {
     if (!window.FB) {
-      reject(new Error('Facebook SDK is not initialized. Call initFacebookSDK() first.'));
+      reject(
+        new Error(
+          'Facebook SDK is not initialized. Call initFacebookSDK() first.'
+        )
+      );
       return;
     }
 
-    window.FB.login((response) => {
-      if (response.authResponse) {
-        try {
-          getLongLivedToken(clientId, clientSecret, response.authResponse.userID, response.authResponse.accessToken)
-            .then(([userId, accessToken]) => {
-              return getPages(userId, accessToken);
-            })
-            .then((pages) => {
-              resolve({ pages });
-            })
-            .catch(error => {
-              reject(error);
-            });
+    window.FB.login(
+      (response) => {
+        if (!response.authResponse) {
+          reject(new Error('User cancelled login'));
           return;
-        } catch (error) {
-          reject(error);
         }
-        reject(new Error('User cancelled login or did not fully authorize'));
-      }
-    }, { scope: SCOPES });
+
+        getLongLivedToken(
+          clientId,
+          clientSecret,
+          response.authResponse.userID,
+          response.authResponse.accessToken
+        )
+          .then(({ userId, accessToken }) =>
+            getPages(userId, accessToken)
+          )
+          .then((pages) => resolve({ pages }))
+          .catch(reject);
+      },
+      { scope: SCOPES }
+    );
   });
-};
