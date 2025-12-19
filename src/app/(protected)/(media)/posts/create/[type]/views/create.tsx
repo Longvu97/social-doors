@@ -2,9 +2,9 @@
 
 import { CopyOutlined, InboxOutlined } from "@ant-design/icons";
 import type { UploadProps, UploadFile } from 'antd';
-import { Col, Input, Row, Typography, Upload, Button, message as messageComponent, Space, DatePicker, Select, ConfigProvider, Skeleton } from "antd";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Dayjs } from "dayjs";
+import { Col, Input, Row, Typography, Upload, Button, message as messageComponent, Space, DatePicker, ConfigProvider, Skeleton } from "antd";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dayjs, { Dayjs } from "dayjs";
 import { v4 as uuidv4 } from 'uuid';
 import { S3Client } from "@aws-sdk/client-s3";
 import Link from 'next/link';
@@ -15,7 +15,7 @@ import { Upload as UploadStorage } from "@aws-sdk/lib-storage";
 import { CONNECTOR_POST_STATUS, ENV, MAX_FILES_BY_POST_SUBTYPE } from "@/const/settings";
 import AvatarConnector from "@/components/AvatarConnector";
 import { mutatePost } from "@/actions/post";
-import { s3Client } from "@/lib/s3Client";
+import { s3Client } from "@/lib/aws/s3Client";
 import { ConnectorType } from "@/const/types/connector.type";
 import { CONNECTORS } from "@/app/(protected)/(connectors)/connectors/const";
 
@@ -104,7 +104,7 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
   const currentDate: Dayjs = dayjsClient();
   const s3Ref = useRef<S3Client | null>(null);
   const router = useRouter();
-  const uploadId = uuidv4();
+  const uploadId = useRef(uuidv4());
 
   const [uploadProgress, setUploadProgress] = useState<ProgressMap>({});
   
@@ -117,6 +117,7 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
 
   const [selectedConnectors, setSelectedConnectors] = useState<ConnectorType[]>([]);
   const [dateTimeSchedule, setDateTimeSchedule] = useState<Dayjs>(currentDate.add(1, 'minute'));
+  const [isInvalidDate, setIsInvalidDate] = useState<boolean>(false);
 
   // states about files
   const [fileList, setFileList] = useState<UploadFile[]>([]);
@@ -130,10 +131,14 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
   // const [selectedFollowDes, setSelectedFollowDes] = useState<{ type: string; values: string[] }>({ type: '', values: [] });
   // const [cusDescription, setCusDescription] = useState<string>('');
 
-  const isDisabledPost = 
-    selectedConnectors.length === 0 ||
-    !VALIDATE_ENABLED_POST[subtypePost](fileList, description) ||
-    !(Object.values(uploadProgress).length && Object.values(uploadProgress).every(({ status }) => status === 'completed'));
+  const isDisabledPost = useMemo(() => {
+    return (
+      selectedConnectors.length === 0 ||
+      !VALIDATE_ENABLED_POST[subtypePost](fileList, description) ||
+      !Object.values(uploadProgress).every(({ status }) => status === 'completed') ||
+      isInvalidDate
+    );
+  }, [selectedConnectors.length, subtypePost, fileList, description, uploadProgress, isInvalidDate]);
 
   const fetchConnectors = async () => {
     try {
@@ -213,102 +218,132 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
   //   return [{ value: 'all', label: 'All' }]
   // }, [selectedConnectors]);
 
-  const handleUpload = async ({ fileList: newFileList }: { fileList: UploadFile[] }) => {
-    const userId = session?.user.id;
-    const updatedList = newFileList.map(item => {
-      if (!item.url && item.originFileObj) {
-        const blob = item.originFileObj;
-        item.preview = URL.createObjectURL(blob);
-        item.type = item.type;
-      }
+  // const onChangeSelectedDesFollow = (type: string, values: Array<string>) => {
+  //   const newValues = values.map((val) => {
+  //     if (val.indexOf('#') > -1) {
+  //       const [id] = val.split('#');
 
-      return item;
-    });
+  //       return id;
+  //     }
 
-    const initialProgress: ProgressMap = {};
-    newFileList.forEach(({ name }) => {
-      initialProgress[name] = {
-        fileName: name,
-        loaded: 0,
-        total: 0,
-        percentage: 0,
-        status: 'pending',
-      };
-    });
-    setUploadProgress(initialProgress);
+  //     return val;
+  //   });
 
-    setFileList(updatedList);
+  //   setSelectedFollowDes({
+  //     values: newValues,
+  //     type,
+  //   })
+  // };
 
-    await Promise.all(newFileList.map(async ({ name, originFileObj }) => {
-      const path = `${userId}/${uploadId}/${name}`;
+    // const onUpdateCustomDescription = () => {
+  //   const keys = selectedFollowDes.values;
+  //   const descriptionMaps = { ...descriptionByFollow };
+  //   keys.forEach((key) => {
+  //     (descriptionMaps as Record<string, string>)[key] = cusDescription;
+  //   });
 
-      const arrayBuffer = originFileObj ? await originFileObj.arrayBuffer() : undefined;
+  //   setDescriptionByFollow(descriptionMaps);
+  // }  
 
-      if (!arrayBuffer) return;
-
-      const body = new Uint8Array(arrayBuffer);
-
-      const params = {
-        Bucket: `social-doors-post-${ENV}`,
-        Key: path,
-        Body: body,
-      }
-
-      try {
-        if (!s3Ref.current) {
-          throw new Error('S3 client is not initialized');
+  const handleUpload = useCallback(
+    async ({ fileList: newFileList }: { fileList: UploadFile[] }) => {
+      const userId = session?.user.id;
+      const updatedList = newFileList.map(item => {
+        if (!item.url && item.originFileObj) {
+          const blob = item.originFileObj;
+          item.preview = URL.createObjectURL(blob);
+          item.type = item.type;
         }
 
-        // Update status to uploading
-        setUploadProgress((prev) => ({
-          ...prev,
-          [name]: { ...prev[name], status: 'uploading' },
-        }));
+        return item;
+      });
 
-        const parallelUploads3 = new UploadStorage({
-          client: s3Ref.current as S3Client,
-          params,
-          queueSize: 4,
-          partSize: 1024 * 1024 * 5,
-        });
+      const initialProgress: ProgressMap = {};
+      newFileList.forEach(({ name }) => {
+        initialProgress[name] = {
+          fileName: name,
+          loaded: 0,
+          total: 0,
+          percentage: 0,
+          status: 'pending',
+        };
+      });
+      setUploadProgress(initialProgress);
 
-        parallelUploads3.on('httpUploadProgress', (progress) => {
-          const loaded = progress.loaded || 0;
-          const total = progress.total || 0;
-          const percentage = total > 0 ? Math.round((loaded / total) * 100) : 0;
+      setFileList(updatedList);
+
+      await Promise.all(newFileList.map(async ({ name, originFileObj }) => {
+        const path = `${userId}/${uploadId.current}/${name}`;
+
+        const arrayBuffer = originFileObj ? await originFileObj.arrayBuffer() : undefined;
+
+        if (!arrayBuffer) return;
+
+        const body = new Uint8Array(arrayBuffer);
+
+        const params = {
+          Bucket: `social-doors-post-${ENV}`,
+          Key: path,
+          Body: body,
+        }
+
+        try {
+          if (!s3Ref.current) {
+            throw new Error('S3 client is not initialized');
+          }
+
+          // Update status to uploading
+          setUploadProgress((prev) => ({
+            ...prev,
+            [name]: { ...prev[name], status: 'uploading' },
+          }));
+
+          const parallelUploads3 = new UploadStorage({
+            client: s3Ref.current as S3Client,
+            params,
+            queueSize: 4,
+            partSize: 1024 * 1024 * 5,
+          });
+
+          parallelUploads3.on('httpUploadProgress', (progress) => {
+            const loaded = progress.loaded || 0;
+            const total = progress.total || 0;
+            const percentage = total > 0 ? Math.round((loaded / total) * 100) : 0;
+
+            setUploadProgress((prev) => ({
+              ...prev,
+              [name]: {
+                ...prev[name],
+                loaded,
+                total,
+                percentage,
+                status: 'uploading',
+              },
+            }));
+          });
+
+          await parallelUploads3.done();
 
           setUploadProgress((prev) => ({
             ...prev,
-            [name]: {
-              ...prev[name],
-              loaded,
-              total,
-              percentage,
-              status: 'uploading',
-            },
+            [name]: { ...prev[name], percentage: 100, status: 'completed' },
           }));
-        });
-
-        await parallelUploads3.done();
-
-        setUploadProgress((prev) => ({
-          ...prev,
-          [name]: { ...prev[name], percentage: 100, status: 'completed' },
-        }));
-      } catch (err: unknown) {
-        if (err instanceof Error && err.name === 'ExpiredToken') {
-          console.log('Your upload session has expired. Please refresh and try again.');
-        } else if (err instanceof Error) {
-          console.log('Upload failed: ' + (err.message || 'Unknown error'));
-        } else {
-          console.log('Upload failed due to an unknown error');
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === 'ExpiredToken') {
+            console.log('Your upload session has expired. Please refresh and try again.');
+          } else if (err instanceof Error) {
+            console.log('Upload failed: ' + (err.message || 'Unknown error'));
+          } else {
+            console.log('Upload failed due to an unknown error');
+          }
+          throw err;
         }
-        throw err;
-      }
-    }));
+      }));
 
-    return false;
-  };
+      return false;
+    },
+    [session?.user.id, setUploadProgress, setFileList, uploadId, s3Ref],
+  );
 
   const handlePreview = useCallback((item: UploadFile) => {
     setPreviewItem(item);
@@ -350,39 +385,12 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
           ? Array.from({ length: now.minute() + 1 }, (_, i) => i)
           : [],
     };
-  }  
-
-  // const onChangeSelectedDesFollow = (type: string, values: Array<string>) => {
-  //   const newValues = values.map((val) => {
-  //     if (val.indexOf('#') > -1) {
-  //       const [id] = val.split('#');
-
-  //       return id;
-  //     }
-
-  //     return val;
-  //   });
-
-  //   setSelectedFollowDes({
-  //     values: newValues,
-  //     type,
-  //   })
-  // };
+  }
 
   const onChangeDescription = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { value } = e.target;
     setDescription(value);
   }
-
-  // const onUpdateCustomDescription = () => {
-  //   const keys = selectedFollowDes.values;
-  //   const descriptionMaps = { ...descriptionByFollow };
-  //   keys.forEach((key) => {
-  //     (descriptionMaps as Record<string, string>)[key] = cusDescription;
-  //   });
-
-  //   setDescriptionByFollow(descriptionMaps);
-  // }  
 
   const onFinish = async ({ isSchedule }: { isSchedule: boolean }) => {
     setLoading(true);
@@ -392,6 +400,17 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
         message.error('User not found');
 
         return;
+      }
+
+      if (isSchedule) {
+        const invalidDate = dayjs(dateTimeSchedule).isBefore(dayjs().add(1, 'minute'), 'minute');
+        setIsInvalidDate(invalidDate);
+
+        if (invalidDate) {
+          message.error('Schedule time is invalid');
+
+          return;
+        }
       }
 
       let fileUploads: PostFileType[] = [];
@@ -419,7 +438,7 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
         scheduleTime: isSchedule && dateTimeSchedule ? dayjsClient(dateTimeSchedule).utc().unix() : undefined,
         files: fileUploads,
         isSchedule,
-        uploadId: fileUploads.length ? uploadId : undefined,
+        uploadId: fileUploads.length ? uploadId.current : undefined,
         userId,
         subtype: subtypePost,
       };
@@ -607,13 +626,27 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
               Schedule
             </Button>
             <DatePicker
+              needConfirm={false}
               value={dateTimeSchedule}
               showTime={{ format: 'HH:mm' }}
               format="YYYY-MM-DD HH:mm"
-              onChange={(value) => setDateTimeSchedule(value)}
+              status={isInvalidDate ? 'error' : undefined}
+              onChange={async (value) => {
+                setDateTimeSchedule(value);
+
+                const invalidDate = dayjs(value).isBefore(dayjs().add(1, 'minute'), 'minute');        
+                setIsInvalidDate(invalidDate);
+                if (invalidDate) {
+                  await message.error('Schedule time is invalid');
+                }
+              }}
               disabledDate={(current) => current && current < dayjsClient().startOf('day')}
               disabledTime={disabledTime}
-              onOpenChange={() => setDateTimeSchedule(dayjsClient().add(1, 'minute'))}
+              onOpenChange={() => {
+                if (!dateTimeSchedule) {
+                  setDateTimeSchedule(dayjsClient().add(1, 'minute'));
+                }
+              }}
             />
           </Space>
         </Row>
