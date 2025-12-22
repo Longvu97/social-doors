@@ -39,6 +39,13 @@ export async function POST(req: Request) {
       );
     }
 
+    if (!user.verified) {
+      return NextResponse.json(
+        { error: 'Please verify your email before signing in.' },
+        { status: 400 }
+      );
+    }
+
     const isPassword = bcrypt.compareSync(password, user.password);
     if (!isPassword) {
       return NextResponse.json(

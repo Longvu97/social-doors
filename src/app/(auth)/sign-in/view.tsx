@@ -12,7 +12,7 @@ export default function SigninView() {
 
   useEffect(() => {
     if (session) {
-      router.push('/posts');
+      router.replace('/posts');
   
       router.refresh();
     }
@@ -20,7 +20,13 @@ export default function SigninView() {
 
   return (
     <Suspense>
-      <SigninForm />
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        marginTop: '10%',
+      }}>
+        <SigninForm />
+      </div>
     </Suspense>
   )
 }

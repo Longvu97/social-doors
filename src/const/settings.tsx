@@ -16,6 +16,8 @@ export const AWS_REGION = process.env.AWS_REGION;
 
 export const AWS_ACCOUNT_ID = process.env.AWS_ACCOUNT_ID;
 
+export const SOURCE_MAIL = 'levan.longvu512@gmail.com';
+
 export const PUBLISH_QUEUES: Record<SubtypeType, string> = {
   facebook: `https://sqs.${AWS_REGION}.amazonaws.com/${AWS_ACCOUNT_ID}/social-doors-facebook-publish-${ENV}.fifo`,
   threads: '',

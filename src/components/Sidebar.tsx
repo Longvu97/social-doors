@@ -21,7 +21,7 @@ type SideBarProps = {
 function SiderBar({ children }: SideBarProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
-  const { session } = useRequireAuth();
+  const { session } = useRequireAuth(pathname);
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
