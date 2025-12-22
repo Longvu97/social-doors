@@ -1,11 +1,14 @@
 'use server';
 
+import { Types } from 'mongoose';
+
 import { requireAuthAPI } from '@/lib/auth-utils';
 import Entity from '@/lib/modals/entity';
 import dbConnect from '@/lib/MongodbConnection';
-import { SUPPORT_TYPES } from '@/const/settings';
 import { PostType } from '@/const/types/post.type';
 import { triggerPublish } from '@/lib/utils/post';
+
+import { SUPPORT_TYPES } from '@/const/settings';
 
 export async function mutatePost(payload: PostType) {
   const auth = await requireAuthAPI();
@@ -15,7 +18,7 @@ export async function mutatePost(payload: PostType) {
 
   await dbConnect();
 
-  const post = new Entity({ ...payload, type: SUPPORT_TYPES.POST });
+  const post = new Entity({ ...payload, userId: new Types.ObjectId(payload.userId), type: SUPPORT_TYPES.POST });
   const { _id } = await post.save();
 
   const postId = _id.toString();

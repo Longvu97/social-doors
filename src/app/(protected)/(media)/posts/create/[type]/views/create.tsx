@@ -423,11 +423,10 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
       }
 
       const connectorMatching: PostConnectorMapType = {};
-      for (const { id, platformId, subtype } of selectedConnectors) {
+      for (const { id, platformId } of selectedConnectors) {
         connectorMatching[id] = {
           status: CONNECTOR_POST_STATUS.PROCCESSING,
           platformId,
-          subtype,
         };
       }
       

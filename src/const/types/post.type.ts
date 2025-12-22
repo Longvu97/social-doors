@@ -17,7 +17,6 @@ export type ConnectorPostType = {
   status: ConnectorPostStatusTypes;
   platformId: string;
   postPlatformId?: string;
-  subtype: SubtypeType
 };
 
 // type SupportedImageTypes = 'image/png' | 'image/jpeg';
@@ -36,11 +35,13 @@ export type SupportedFileTypes = 'image' | 'video';
 
 export type PostFileType = {
   name: string;
-  type: string | ''
+  type: string | '';
   size?: number;
+  url?: string;
 }
 
 export type PostType = {
+  id?: string;
   connectors: PostConnectorMapType;
   description: string;
   customDescriptions?: CustomDescriptionType | undefined;
@@ -50,6 +51,7 @@ export type PostType = {
   uploadId?: string;
   userId: string;
   subtype: SubtypePostTypes;
+  createdAt?: string;
 }
 
 export type PostConnectorMapType = Record<string, ConnectorPostType>;

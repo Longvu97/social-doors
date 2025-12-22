@@ -19,7 +19,32 @@ export async function GET() {
     const posts = await Entity.find({ userId: new Types.ObjectId(userId), type: SUPPORT_TYPES.POST })
       .sort({ createdAt: -1 })
       .lean();
-    
+
+    // Extract all connector IDs from all posts' connectors and flatten them into a single array
+    const connectorIds = Array.from(
+      new Set(
+        posts.flatMap(post =>
+          post.connectors ? Object.keys(post.connectors) : []
+        )
+      )
+    ).map((id) => new Types.ObjectId(id));
+
+    const connectors = await Entity.find(({ _id: { $in: connectorIds }}));
+    for (const post of posts) {
+      for (const [key, value] of Object.entries(post.connectors)) {
+        const conn = connectors.find(({ _id }) => key === _id.toString());
+        post.connectors[key] = Object.assign(
+          {},
+          typeof value === 'object' && value !== null ? value : {},
+          {
+            subtype: conn?.subtype,
+            avatar: conn?.avatar,
+            name: conn?.name,
+          }
+        );
+      }
+    }
+
     return NextResponse.json(posts);
   } catch (err) {
     console.log(err);
