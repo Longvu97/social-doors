@@ -3,6 +3,10 @@ import bcrypt from 'bcrypt';
 
 import dbConnect from "@/lib/MongodbConnection";
 import Entity from "@/lib/modals/entity";
+import dayjsClient from "@/lib/dayjs";
+import { sendMail } from "@/lib/sendMail";
+import { generateVerificationCode, hashCode } from "@/lib/generateVerificationCode";
+
 import { REGEX_EMAIL, SUPPORT_TYPES } from "@/const/settings";
 
 export async function POST(req: Request) {
@@ -33,14 +37,22 @@ export async function POST(req: Request) {
       );
     }
 
+    const code = generateVerificationCode();
+    const codeHash = hashCode(code);
+
     const newUser = new Entity({
       type: SUPPORT_TYPES.USER,
       email: email.trim(),
       username,
       password: hashPassword,
+      codeHash,
+      verificationExpiresAt: dayjsClient().add(10, 'minute').toDate(),
+      verified: false,
     });
 
     await newUser.save();
+
+    await sendMail(email, 'confirm', { code });
     
     return NextResponse.json({ status: 200 });
   } catch (error) {

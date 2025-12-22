@@ -6,6 +6,7 @@ import { Button, Checkbox, Form, Input, message as messageComponent } from 'antd
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn, useSession } from "next-auth/react";
+import Image from 'next/image';
 
 import { emailRules } from '../utils';
 
@@ -27,14 +28,22 @@ export default function SigninForm() {
     const { email, password, remember } = values;
     
     const response = await signIn("credentials", {
-      redirect: true,
+      redirect: false,
       email,
       password,
       remember,
     });
 
     if (!response || response.error) {
-      message.error(response?.error || 'Sign in failed');
+      let errorMsg = response?.error || 'Sign in failed';
+      if (response?.error) {
+        const parsed = JSON.parse(response.error as string);
+        if (parsed?.error) {
+          errorMsg = parsed.error;
+        }
+      }
+
+      message.error(errorMsg);
 
       setLoading(false);
       return;
@@ -43,14 +52,24 @@ export default function SigninForm() {
     if (response?.ok) {
       message.success('Sign in successfully!');
       await update();
-      router.push('/posts');
+      router.replace('/posts');
+
+      router.refresh();
     }
 
     setLoading(false);
   };
 
   return (
-    <div style={{ width: '20%' }}>
+    <div style={{
+      width: '30%',
+      borderRadius: 10,
+      padding: 20,
+      boxShadow: 'rgba(0, 0, 0, 0.4) 0px 2px 4px, rgba(0, 0, 0, 0.3) 0px 7px 13px -3px, rgba(0, 0, 0, 0.2) 0px -3px 0px inset',
+    }}>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
+        <Image src='/logos/logo.png' alt='social-doors-logo' width={120} height={120} />
+      </div>
       <Form
         name="basic"
         layout="vertical"

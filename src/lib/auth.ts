@@ -19,27 +19,22 @@ export const authOptions: NextAuthOptions = {
           throw new Error('Email and password are required');
         }
 
-        try {
-          const response = await fetch(`${API_URL}/api/auth/sign-in`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              email: credentials.email,
-              password: credentials.password,
-              remember: credentials.remember,
-            }),
-          });
+        const response = await fetch(`${API_URL}/api/auth/sign-in`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: credentials.email,
+            password: credentials.password,
+            remember: credentials.remember,
+          }),
+        });
 
-          if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(errorText || 'Invalid credentials');
-          }
-
-          return await response.json();
-        } catch (error) {
-          console.error('Error during authorization:', error);
-          throw new Error('Invalid email or password');
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(errorText || 'Invalid credentials');
         }
+
+        return await response.json();
       }
     }),
   ],

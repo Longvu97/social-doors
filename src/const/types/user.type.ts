@@ -7,4 +7,7 @@ export type UserType = NextAuthUser & {
   password: string;
   username: string;
   email: string;
+  verified: boolean;
+  verificationExpiresAt: string;
+  codeHash: string;
 };
