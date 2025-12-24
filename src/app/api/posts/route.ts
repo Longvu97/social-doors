@@ -39,30 +39,6 @@ export async function GET(req: Request) {
       return NextResponse.json([]);
     }
 
-    const connectorIds = Array.from(
-      new Set(
-        posts.flatMap(post =>
-          post.connectors ? Object.keys(post.connectors) : []
-        )
-      )
-    ).map((id) => new Types.ObjectId(id));
-
-    const connectors = await Entity.find(({ _id: { $in: connectorIds }}));
-    for (const post of posts) {
-      for (const [key, value] of Object.entries(post.connectors)) {
-        const conn = connectors.find(({ _id }) => key === _id.toString());
-        post.connectors[key] = Object.assign(
-          {},
-          typeof value === 'object' && value !== null ? value : {},
-          {
-            subtype: conn?.subtype,
-            avatar: conn?.avatar,
-            name: conn?.name,
-          }
-        );
-      }
-    }
-
     await Promise.all(posts.map(async (post) => {
       const getPreviewUrl = async (key: string) => {
         const command = new GetObjectCommand({

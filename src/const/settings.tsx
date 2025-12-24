@@ -82,7 +82,7 @@ export const SUPPORT_TYPES = {
 export const CONNECTOR_POST_STATUS: Record<string, ConnectorPostStatusTypes> = {
   FAILED: 'failed',
   PROCCESSING: 'processing',
-  SUCCESSED: 'successed',
+  DONE: 'done',
 };
 
 export const POST_SUBTYPES: Record<string, SubtypePostTypes> = {

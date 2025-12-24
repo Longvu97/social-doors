@@ -12,7 +12,7 @@ export type SelectDescriptionByConnectorType = {
 
 export type CustomDescriptionType = Record<SubtypeType | string, string>;
 
-export type ConnectorPostStatusTypes = 'failed' | 'processing' | 'successed';
+export type ConnectorPostStatusTypes = 'failed' | 'processing' | 'done';
 export type ConnectorPostType = {
   status: ConnectorPostStatusTypes;
   platformId: string;

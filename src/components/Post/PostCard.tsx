@@ -2,13 +2,15 @@
 'use client'
 
 import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { PostType } from '@/const/types/post.type'
 import dayjsClient from '@/lib/dayjs'
 import { DeleteOutlined, FileImageOutlined, UploadOutlined, YoutubeOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Col, Flex, Row, Typography } from 'antd'
+import { CONNECTOR_POST_STATUS } from '@/const/settings';
 
-const { Paragraph } = Typography;
+const { Paragraph, Text } = Typography;
 
 const Subtype = ({ subtype }: { subtype: string }): React.ReactNode => {
   return (
@@ -29,7 +31,7 @@ const Subtype = ({ subtype }: { subtype: string }): React.ReactNode => {
 }
 
 export default function PostCard({ post }: { post: PostType }) {
-  console.log({ post });
+  const router = useRouter();
   
   const { formatScheduleTime, isPublishSchedule } = useMemo(() => {
     if (post.scheduleTime) {
@@ -45,16 +47,40 @@ export default function PostCard({ post }: { post: PostType }) {
     };
   }, [post.scheduleTime]);
 
+  const connectorStatuses = useMemo(() => {
+    const connectors = Object.values(post.connectors);  
+    const statuses = connectors.reduce(
+      (acc, { status }) => {
+        if (status === CONNECTOR_POST_STATUS.DONE) {
+          acc.successed += 1;
+        } else if (status === CONNECTOR_POST_STATUS.PROCCESSING) {
+          acc.processing += 1;
+        } else if (status === CONNECTOR_POST_STATUS.FAILED) {
+          acc.failed += 1;
+        }
+
+        return acc;
+      },
+      { successed: 0, processing: 0, failed: 0 }
+    );
+
+    return statuses;
+  }, [post.connectors]);
+
   const typeOfPost = post.isSchedule && post.scheduleTime
     ? <Alert message={`Scheduled: ${formatScheduleTime}`} type={isPublishSchedule ? 'warning' : 'success'} />
     : <Alert message="Published" type="success" showIcon />;
 
   return (
-    <Card style={{ width: 450, height: 'auto' }} onClick={() => {}} hoverable>
+    <Card
+      style={{ width: 450, height: 'auto' }}
+      onClick={() => router.push(`/posts/${post._id}`)}
+      hoverable
+    >
       <Flex gap='small' vertical>
         <Flex gap='middle' justify='space-between' align='center'>
          <Subtype subtype={post.subtype} />
-          <p>{typeOfPost}</p>
+          <span>{typeOfPost}</span>
         </Flex>
         <Flex gap='middle' justify='space-between' align='center'>
           <Paragraph
@@ -79,23 +105,27 @@ export default function PostCard({ post }: { post: PostType }) {
             alt="asset"
           />
         )}
-        <Flex gap='middle' justify='end' align='center'>
-          {/* <Avatar.Group
-            shape='circle'
-            max={{
-              count: 5,
-              style: { color: '#f56a00', backgroundColor: '#fde3cf', cursor: 'pointer' },
-              popover: { trigger: 'click' },
-            }}
-          >
-            <Avatar style={{ backgroundColor: '#fde3cf' }}>A</Avatar>
-            <Avatar style={{ backgroundColor: '#f56a00' }}>K</Avatar>
-            <Avatar style={{ backgroundColor: '#87d068' }} icon={<UserOutlined />} />
-            <Avatar style={{ backgroundColor: '#1677ff' }} icon={<AntDesignOutlined />} />
-            <Avatar style={{ backgroundColor: '#1677ff' }} icon={<AntDesignOutlined />} />
-            <Avatar style={{ backgroundColor: '#1677ff' }} icon={<AntDesignOutlined />} />
-            <Avatar style={{ backgroundColor: '#1677ff' }} icon={<AntDesignOutlined />} />
-          </Avatar.Group> */}
+        <Flex gap='middle' justify='space-between' align='center'>
+          <Flex wrap gap="small">
+            <Text
+              type="success"
+              style={{ backgroundColor: '#e6fffb', padding: '2px 8px', borderRadius: 4 }}
+            >
+              Successed: {connectorStatuses.successed}
+            </Text>
+            <Text
+              type="warning"
+              style={{ backgroundColor: '#fffbe6', padding: '2px 8px', borderRadius: 4 }}
+            >
+              Processing: {connectorStatuses.processing}
+            </Text>
+            <Text
+              type="danger"
+              style={{ backgroundColor: '#fff1f0', padding: '2px 8px', borderRadius: 4 }}
+            >
+              Failed: {connectorStatuses.failed}
+            </Text>
+          </Flex>
           <Row gutter={20}>
             {post.isSchedule && post.scheduleTime && dayjsClient.unix(post.scheduleTime).isAfter(dayjsClient())
               ? 
