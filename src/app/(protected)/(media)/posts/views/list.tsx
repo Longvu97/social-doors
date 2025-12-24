@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react';
-import { Flex, Pagination, Row } from 'antd';
+import { Flex, Pagination, Row, Spin } from 'antd';
 
 import PostCard from '@/components/Post/PostCard';
 import { PostType } from '@/const/types/post.type';
@@ -32,12 +32,15 @@ export default function ListPostView() {
   }, []);
 
   return (
-    <>
-      <Flex gap='middle' wrap style={{
-        // height: '100vh',
-        overflowY: 'auto',
-        padding: 20,
-      }}>
+    <Spin spinning={loading} size="large">
+      <Flex
+        gap='middle'
+        wrap
+        style={{
+          overflowY: 'auto',
+          padding: 20,
+        }}
+      >
         {
           data.map((post) => (
             <PostCard post={post} key={post._id}/>
@@ -52,6 +55,6 @@ export default function ListPostView() {
           defaultCurrent={1}
         />
       </Row>
-    </>
+    </Spin>
   )
 }
