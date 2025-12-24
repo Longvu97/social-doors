@@ -1,10 +1,13 @@
-import { API_URL } from '@/const/settings';
 import ConnectorView from './views/view';
 
 export default async function Connector() {
-  const response = await fetch(`${API_URL}/api/settings`);
-  const settings = await response.json();
-  
+  const facebookAppId = process.env.FACEBOOK_CLIENT_ID || '';
+  const facebookAppSecret = process.env.FACEBOOK_CLIENT_SECRET || '';
+  const settings = {
+    facebookAppId,
+    facebookAppSecret
+  };
+
   return (
     <>
       <h1>Connectors</h1>

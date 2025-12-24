@@ -6,13 +6,13 @@ import { Col, Input, Row, Typography, Upload, Button, message as messageComponen
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dayjs, { Dayjs } from "dayjs";
 import { v4 as uuidv4 } from 'uuid';
-import { S3Client } from "@aws-sdk/client-s3";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import Link from 'next/link';
 import { useSession } from "next-auth/react";
 import { useRouter } from 'next/navigation';
 import { Upload as UploadStorage } from "@aws-sdk/lib-storage";
 
-import { CONNECTOR_POST_STATUS, ENV, MAX_FILES_BY_POST_SUBTYPE } from "@/const/settings";
+import { BUCKET_NAME, CONNECTOR_POST_STATUS, MAX_FILES_BY_POST_SUBTYPE, POST_SUBTYPES } from "@/const/settings";
 import AvatarConnector from "@/components/AvatarConnector";
 import { mutatePost } from "@/actions/post";
 import { s3Client } from "@/lib/aws/s3Client";
@@ -21,9 +21,6 @@ import { CONNECTORS } from "@/app/(protected)/(connectors)/connectors/const";
 
 import ListFiles from "./listFile";
 import {
-  // CustomDescriptionType,
-  // SelectDescriptionBySubtypeType,
-  // SelectDescriptionByConnectorType,
   PostFileType,
   PostConnectorMapType,
   SubtypePostTypes,
@@ -31,6 +28,7 @@ import {
 import { mapMimeToSupported } from "@/const/utils";
 import dayjsClient from "@/lib/dayjs";
 import { ProgressMap } from "@/const/types/file.type";
+import PickThumbnailMemo from "@/components/Post/PickThumbnail";
 
 const { TextArea } = Input;
 const { Dragger } = Upload;
@@ -99,12 +97,28 @@ const VALIDATE_ENABLED_POST = {
   },
 };
 
+function dataURItoBlob(uri: string) {
+  const parts = uri.split(',');
+  const mimeString = parts[0].split(':')[1].split(';')[0];
+  const binary = atob(parts[1]);
+  const array = [];
+  for (let i = 0; i < binary.length; i++) {
+      array.push(binary.charCodeAt(i));
+  }
+
+  return new Blob([new Uint8Array(array)], { type: mimeString });
+}
+
 export default function CreatePostView({ type: subtypePost }: { type: SubtypePostTypes }) {
   const { data: session } = useSession();
   const currentDate: Dayjs = dayjsClient();
   const s3Ref = useRef<S3Client | null>(null);
   const router = useRouter();
   const uploadId = useRef(uuidv4());
+
+  const [visibleThumbnail, setVisibleThumbnail] = useState<boolean>(false);
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  // const [thumbnailFile, setThumbnailFile] = useState<UploadFile | null>(null);
 
   const [uploadProgress, setUploadProgress] = useState<ProgressMap>({});
   
@@ -245,10 +259,79 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
   //   setDescriptionByFollow(descriptionMaps);
   // }  
 
+  const generateThumbnail = useCallback((videoFile: UploadFile): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.crossOrigin = 'anonymous';
+      video.preload = 'metadata';
+  
+      video.style.position = 'fixed';
+      video.style.left = '-9999px';
+      video.style.opacity = '0';
+      video.style.pointerEvents = 'none';
+  
+      // Add video to DOM before loading
+      document.body.appendChild(video);
+  
+      video.onloadedmetadata = () => {
+        // Ensure video duration is valid before seeking
+        if (video.duration > 0) {
+          video.currentTime = Math.min(1, video.duration * 0.1);
+        } else {
+          video.remove();
+          reject(new Error('Invalid video duration'));
+        }
+      };
+  
+      video.onseeked = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        
+        if (!ctx) {
+          video.remove();
+          reject(new Error('Failed to get canvas context'));
+          return;
+        }
+  
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg');
+        
+        video.remove();
+        resolve(dataUrl);
+      };
+  
+      video.onerror = (e) => {
+        console.error('Video loading error:', e);
+        video.remove();
+        reject(new Error('Failed to load video'));
+      };
+  
+      if (videoFile.url) {
+        video.src = videoFile.url;
+        video.load();
+      } else if (videoFile.originFileObj) {
+        const objectUrl = URL.createObjectURL(videoFile.originFileObj);
+        video.src = objectUrl;
+        video.load();
+        
+        video.onloadeddata = () => {
+          URL.revokeObjectURL(objectUrl);
+        };
+      } else {
+        video.remove();
+        reject(new Error('No video source available'));
+      }
+    });
+  }, []);
+
   const handleUpload = useCallback(
     async ({ fileList: newFileList }: { fileList: UploadFile[] }) => {
       const userId = session?.user.id;
-      const updatedList = newFileList.map(item => {
+      const updatedList = newFileList.map((item) => {
         if (!item.url && item.originFileObj) {
           const blob = item.originFileObj;
           item.preview = URL.createObjectURL(blob);
@@ -282,10 +365,10 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
         const body = new Uint8Array(arrayBuffer);
 
         const params = {
-          Bucket: `social-doors-post-${ENV}`,
+          Bucket: BUCKET_NAME,
           Key: path,
           Body: body,
-        }
+        };
 
         try {
           if (!s3Ref.current) {
@@ -414,12 +497,35 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
       }
 
       let fileUploads: PostFileType[] = [];
+      let previewFile;
       if (fileList.length) {
         fileUploads = fileList.map(({ name, type, size }) => ({
           name,
           type: mapMimeToSupported(type),
           size: typeof size === 'number' ? size : undefined,
         }));
+
+        if (subtypePost === POST_SUBTYPES.VIDEO) {
+          let thumbnail = thumbnailUrl;
+          if (!thumbnailUrl) {
+            thumbnail = await generateThumbnail(fileList[0]);
+          }
+  
+          if (thumbnail) {
+            previewFile = `thumbnail-${fileList[0].name}`;        
+            const thumbnailblob = dataURItoBlob(thumbnail);
+            const command = new PutObjectCommand({
+              Bucket: BUCKET_NAME,
+              Key: `${userId}/${uploadId.current}/${previewFile}`,
+              Body: thumbnailblob,
+              ContentType: thumbnailblob.type,
+            });
+  
+            await s3Ref.current?.send(command);
+          }
+        } else {
+          previewFile = fileList[0].name;
+        }
       }
 
       const connectorMatching: PostConnectorMapType = {};
@@ -434,13 +540,13 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
       const payload = {
         connectors: connectorMatching,
         description,
-        // customDescriptions: descriptionByFollow,
         scheduleTime: isSchedule && dateTimeSchedule ? dayjsClient(dateTimeSchedule).utc().unix() : undefined,
         files: fileUploads,
         isSchedule,
         uploadId: fileUploads.length ? uploadId.current : undefined,
         userId,
         subtype: subtypePost,
+        previewFile,
       };
 
       await mutatePost(payload);
@@ -600,6 +706,32 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
               /> 
             ): ''}
           </Space>
+          {subtypePost === POST_SUBTYPES.VIDEO && fileList.length
+            ?
+              <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <span>Thumbnail:</span>
+                {/* <UploadThumbnailMemo setThumbnail={setThumbnailFile} /> */}
+                <PickThumbnailMemo
+                  video={fileList[0]}
+                  setThumbnail={setThumbnailUrl}
+                  visible={visibleThumbnail}
+                  setVisible={setVisibleThumbnail}
+                />
+              </div>
+            : ''
+          }
+          <br />
+          {subtypePost === POST_SUBTYPES.VIDEO && thumbnailUrl
+            ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={thumbnailUrl}
+                  alt="thumbnail"
+                  style={{ borderRadius: 20 }}
+                />
+              )
+            : null
+          }
         </ConfigProvider>
       </Col>
       <Col span={8}>
