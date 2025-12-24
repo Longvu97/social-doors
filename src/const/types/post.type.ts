@@ -41,6 +41,7 @@ export type PostFileType = {
 }
 
 export type PostType = {
+  _id?: string;
   connectors: PostConnectorMapType;
   description: string;
   customDescriptions?: CustomDescriptionType | undefined;
@@ -50,7 +51,8 @@ export type PostType = {
   uploadId?: string;
   userId: string;
   subtype: SubtypePostTypes;
-}
+  previewFile?: string;
+};
 
 export type PostConnectorMapType = Record<string, ConnectorPostType>;
 
