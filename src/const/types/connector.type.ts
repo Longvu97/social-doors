@@ -4,7 +4,7 @@ export type SubtypeType = 'facebook' | 'threads';
 export type ConnectorTypeType = 'connector' | 'post';
 export type ConnectorStatusType = 'Authorized' | 'UnAuthorized';
 
-type BaseConnectorType = {
+export type BaseConnectorType = {
   id: string;
   type: ConnectorTypeType;
   subtype: SubtypeType;
@@ -12,7 +12,7 @@ type BaseConnectorType = {
   status: ConnectorStatusType;
   avatar?: string;
   platformId: string;
-  userId: Types.ObjectId;
+  userId: Types.ObjectId | string;
 };
 
 type FacebookConnectorType = BaseConnectorType & {

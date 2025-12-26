@@ -1,6 +1,6 @@
 import { NextAuthOptions, getServerSession } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
-import { API_URL } from '@/const/settings';
+import { API_URL, ONE_HOUR } from '@/const/settings';
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -50,7 +50,7 @@ export const authOptions: NextAuthOptions = {
         token.picture = user.image;
         token.accessToken = user.accessToken;
         token.refreshToken = user.refreshToken;
-        token.expiresIn = Date.now() + ((user.expiresIn || 3600) * 1000);
+        token.expiresIn = Date.now() + ((user.expiresIn || ONE_HOUR) * 1000);
 
         return token;
       }
@@ -75,7 +75,7 @@ export const authOptions: NextAuthOptions = {
             const refreshedTokens = await response.json();
             
             token.accessToken = refreshedTokens.accessToken;
-            token.expiresIn = Date.now() + (refreshedTokens.expiresIn || 3600) * 1000;
+            token.expiresIn = Date.now() + (refreshedTokens.expiresIn || ONE_HOUR) * 1000;
             
             if (refreshedTokens.refreshToken) {
               token.refreshToken = refreshedTokens.refreshToken;

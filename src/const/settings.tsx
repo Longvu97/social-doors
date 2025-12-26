@@ -23,6 +23,8 @@ export const PUBLISH_QUEUES: Record<SubtypeType, string> = {
   threads: '',
 };
 
+export const ONE_HOUR = 3600;
+
 export const BUCKET_NAME = `social-doors-post-${ENV}`;
 
 export const EVENT_SCHEDULER = `arn:aws:events:${AWS_REGION}:${AWS_ACCOUNT_ID}:event-bus/social-doors-event-bus-${ENV}`

@@ -12,7 +12,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from 'next/navigation';
 import { Upload as UploadStorage } from "@aws-sdk/lib-storage";
 
-import { BUCKET_NAME, CONNECTOR_POST_STATUS, MAX_FILES_BY_POST_SUBTYPE, POST_SUBTYPES } from "@/const/settings";
+import { BUCKET_NAME, CONNECTOR_POST_STATUS, MAX_FILES_BY_POST_SUBTYPE, ONE_HOUR, POST_SUBTYPES, SUPPORT_TYPES } from "@/const/settings";
 import AvatarConnector from "@/components/AvatarConnector";
 import { mutatePost } from "@/actions/post";
 import { s3Client } from "@/lib/aws/s3Client";
@@ -24,6 +24,7 @@ import {
   PostFileType,
   PostConnectorMapType,
   SubtypePostTypes,
+  ConnectorPostDetailType,
 } from "@/const/types/post.type";
 import { mapMimeToSupported } from "@/const/utils";
 import dayjsClient from "@/lib/dayjs";
@@ -54,9 +55,9 @@ const ListConnector = React.memo(({
   onSelectedConnector,
   selectedConnectors
 }: {
-  connectors: ConnectorType[];
-  onSelectedConnector: (connector: ConnectorType) => void;
-  selectedConnectors: ConnectorType[];
+  connectors: ConnectorType[] | ConnectorPostDetailType[];
+  onSelectedConnector: (connector: ConnectorType | ConnectorPostDetailType) => void;
+  selectedConnectors: (ConnectorType | ConnectorPostDetailType)[];
 }) => {
   const result = [];
 
@@ -129,7 +130,7 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
   const [loadingConnector, setLoadingConnector] = useState(false);
   const [connectors, setConnectors] = useState<ConnectorType[]>([]);
 
-  const [selectedConnectors, setSelectedConnectors] = useState<ConnectorType[]>([]);
+  const [selectedConnectors, setSelectedConnectors] = useState<(ConnectorType | ConnectorPostDetailType)[]>([]);
   const [dateTimeSchedule, setDateTimeSchedule] = useState<Dayjs>(currentDate.add(1, 'minute'));
   const [isInvalidDate, setIsInvalidDate] = useState<boolean>(false);
 
@@ -171,7 +172,7 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
 
   const fetchTempToken = useCallback(async () => {
     const userId = session?.user.id;
-    const response = await fetch(`/api/s3-credentials?userId=${userId}`, { next: { revalidate: 3600 }});
+    const response = await fetch(`/api/s3-credentials?userId=${userId}`, { next: { revalidate: ONE_HOUR }});
     const creds = await response.json();
     const s3 = s3Client(creds);
 
@@ -440,7 +441,7 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
     message.success('File removed');
   };
 
-  const onSelectedConnector = useCallback((conn: ConnectorType) => {
+  const onSelectedConnector = useCallback((conn: ConnectorType | ConnectorPostDetailType) => {
     setSelectedConnectors((prev) => {
       if (prev.find(({ id }) => id === conn.id)) {
         return prev.filter(({ id }) => id !== conn.id);
@@ -538,6 +539,7 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
       }
       
       const payload = {
+        type: SUPPORT_TYPES.POST,
         connectors: connectorMatching,
         description,
         scheduleTime: isSchedule && dateTimeSchedule ? dayjsClient(dateTimeSchedule).utc().unix() : undefined,
