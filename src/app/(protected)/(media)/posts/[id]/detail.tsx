@@ -1,12 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { Button, Carousel, Col, Flex, Input, Row, Space } from "antd";
+import { Button, Carousel, Col, Empty, Flex, Input, Row, Space } from "antd";
 
 import { ConnectorPostDetailType, PostDetailType } from "@/const/types/post.type";
 import AvatarConnector from "@/components/AvatarConnector";
 import { CONNECTORS } from "@/app/(protected)/(connectors)/connectors/const";
-import { useState } from "react";
 
 const { TextArea } = Input;
 
@@ -149,6 +148,26 @@ export default function Detail({ post }: { post: PostDetailType }) {
             </Button>
           </Space>
         </Row>
+        <br />
+        <div style={{ paddingLeft: 20, paddingTop: 20, width: '100%' }}>
+          <h2>Comments</h2>
+          <br />
+          <Space direction="vertical" style={{ width: '100%' }}>
+            {post.comments?.length
+              ? post.comments.map((comment, index) => (
+                  <div key={index} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', width: '100%' }}>
+                    <TextArea
+                      value={comment.content}
+                      maxLength={1000}
+                      autoSize={{ minRows: 2, maxRows: 6 }}
+                      style={{ marginBottom: 10 }}
+                    />
+                  </div>
+                ))
+              : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='No comments'/>
+            }
+          </Space>
+        </div>
       </Col>
     </Row>
   )

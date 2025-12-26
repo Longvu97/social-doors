@@ -35,7 +35,7 @@ export default function PostDetailView({ postId }: { postId: string}) {
   }, [fetchPost]);
 
   return (
-    <Spin spinning={false} size="large">
+    <Spin spinning={loading} size="large">
       {(() => {
         if (loading) {
           return null;
