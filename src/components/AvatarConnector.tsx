@@ -4,12 +4,13 @@ import { Avatar, Badge } from 'antd';
 import React from 'react';
 
 import { ConnectorType } from '@/const/types/connector.type';
+import { ConnectorPostDetailType } from '@/const/types/post.type';
 
 type AvatarConnectorProps = {
   icon: React.ReactNode | string;
   isSelected?: boolean;
-  onSelectedConnector?: (connector: ConnectorType) => void;
-  connector: ConnectorType;
+  onSelectedConnector?: (connector: ConnectorType | ConnectorPostDetailType) => void;
+  connector: ConnectorType | ConnectorPostDetailType;
 };
 
 export default function AvatarConnector({

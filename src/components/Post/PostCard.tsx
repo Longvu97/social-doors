@@ -77,12 +77,12 @@ export default function PostCard({ post }: { post: PostType }) {
       onClick={() => router.push(`/posts/${post._id}`)}
       hoverable
     >
-      <Flex gap='small' vertical>
-        <Flex gap='middle' justify='space-between' align='center'>
+      <Flex wrap gap='small' vertical>
+        <Flex wrap gap='middle' justify='space-between' align='center'>
          <Subtype subtype={post.subtype} />
           <span>{typeOfPost}</span>
         </Flex>
-        <Flex gap='middle' justify='space-between' align='center'>
+        <Flex wrap gap='middle' justify='space-between' align='center'>
           <Paragraph
             ellipsis={{
               rows: 3

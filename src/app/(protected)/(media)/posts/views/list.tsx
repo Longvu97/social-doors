@@ -1,35 +1,43 @@
 'use client'
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Flex, Pagination, Row, Spin } from 'antd';
 
 import PostCard from '@/components/Post/PostCard';
 import { PostType } from '@/const/types/post.type';
+import { ONE_HOUR } from '@/const/settings';
 
 export default function ListPostView() {
   const [data, setData] = useState<PostType[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentPagination, setCurrentPagination] = useState({ page: 1, size: 10 });
 
-  const fetchPosts = async () => {
+  const fetchPosts = useCallback(async () => {
+    setLoading(true);
     try {
-      setLoading(true);
-      const response = await fetch('/api/posts', { next: { revalidate: 3600 }});
-      if (response.ok) {
-        const posts: PostType[] = await response.json();
-        console.log({ posts });
+      const urlParams = new URLSearchParams({
+        page: String(currentPagination.page - 1),
+        limit: String(currentPagination.size),
+      });
 
-        setData(posts);
+      const response = await fetch(`/api/posts?${urlParams.toString()}`, { next: { revalidate: ONE_HOUR } });
+
+      if (!response.ok) {
+        throw new Error(`Error fetching posts: ${response.statusText}`);
       }
+
+      const posts: PostType[] = await response.json();
+      setData(posts);
     } catch (error) {
       console.error('Failed to fetch posts:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPagination.page, currentPagination.size]);
 
   useEffect(() => {
     fetchPosts();
-  }, []);
+  }, [fetchPosts]);
 
   return (
     <Spin spinning={loading} size="large">
@@ -51,8 +59,11 @@ export default function ListPostView() {
         <Pagination
           total={data.length}
           showTotal={(total) => `Total ${total} items`}
-          defaultPageSize={20}
-          defaultCurrent={1}
+          onChange={(page, size) => {
+            setCurrentPagination({ page, size });
+          }}
+          current={currentPagination.page}
+          pageSize={currentPagination.size}
         />
       </Row>
     </Spin>

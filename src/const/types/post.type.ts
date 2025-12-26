@@ -1,4 +1,4 @@
-import { SubtypeType } from "./connector.type"
+import { BaseConnectorType, ConnectorStatusType, SubtypeType } from "./connector.type"
 
 export type SelectDescriptionBySubtypeType = {
   value: SubtypeType | 'all';
@@ -16,9 +16,12 @@ export type ConnectorPostStatusTypes = 'failed' | 'processing' | 'done';
 export type ConnectorPostType = {
   status: ConnectorPostStatusTypes;
   platformId: string;
-  postPlatformId?: string;
+  platformPostId?: string;
   subtype: SubtypeType
+  error?: string;
 };
+
+export type ConnectorPostDetailType = ConnectorPostType & Omit<BaseConnectorType, 'status'>;
 
 // type SupportedImageTypes = 'image/png' | 'image/jpeg';
 
@@ -38,10 +41,12 @@ export type PostFileType = {
   name: string;
   type: string | ''
   size?: number;
+  url?: string;
 }
 
 export type PostType = {
   _id?: string;
+  type: string;
   connectors: PostConnectorMapType;
   description: string;
   customDescriptions?: CustomDescriptionType | undefined;
@@ -52,6 +57,10 @@ export type PostType = {
   userId: string;
   subtype: SubtypePostTypes;
   previewFile?: string;
+};
+
+export type PostDetailType = Omit<PostType, 'connectors'> & {
+  connectors: ConnectorPostDetailType[]
 };
 
 export type PostConnectorMapType = Record<string, ConnectorPostType>;

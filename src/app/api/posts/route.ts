@@ -5,9 +5,10 @@ import { GetObjectCommand } from '@aws-sdk/client-s3';
 
 import Entity from '@/lib/modals/entity';
 import dbConnect from '@/lib/MongodbConnection';
-import { BUCKET_NAME, SUPPORT_TYPES } from '@/const/settings';
 import { requireAuthAPI } from '@/lib/auth-utils';
 import s3Client from '@/lib/aws/s3Server';
+
+import { BUCKET_NAME, ONE_HOUR, SUPPORT_TYPES } from '@/const/settings';
 
 export async function GET(req: Request) {
   try {
@@ -46,7 +47,7 @@ export async function GET(req: Request) {
           Key: key,
         });
 
-        return getSignedUrl(s3Client, command, { expiresIn: 3600 });
+        return getSignedUrl(s3Client, command, { expiresIn: ONE_HOUR });
       };
 
       if (post.previewFile) {
