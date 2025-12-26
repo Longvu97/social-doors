@@ -57,6 +57,7 @@ export type PostType = {
   userId: string;
   subtype: SubtypePostTypes;
   previewFile?: string;
+  comments: { content: string }[];
 };
 
 export type PostDetailType = Omit<PostType, 'connectors'> & {

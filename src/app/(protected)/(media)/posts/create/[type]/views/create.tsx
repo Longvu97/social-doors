@@ -1,6 +1,6 @@
 'use client'
 
-import { CopyOutlined, InboxOutlined } from "@ant-design/icons";
+import { CopyOutlined, InboxOutlined, MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import type { UploadProps, UploadFile } from 'antd';
 import { Col, Input, Row, Typography, Upload, Button, message as messageComponent, Space, DatePicker, ConfigProvider, Skeleton } from "antd";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -138,6 +138,23 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [previewItem, setPreviewItem] = useState<UploadFile | null>(null);
   const [previewVisible, setPreviewVisible] = useState(false);
+
+  const [comments, setComments] = useState<{ content: string }[]>([{ content: '' }]);
+
+  const addInput = () => {
+    setComments([...comments, { content: '' }]);
+  };
+
+  const removeComment = (index: number) => {
+    setComments(comments.filter((_, i) => i !== index));
+  };
+
+  const onChangeConmment = (value: string, index: number) => {
+    const newComments = [...comments];
+    newComments[index] = { ...newComments[index], content: value };
+
+    setComments(newComments);
+  };
   
   // states about description
   const [description, setDescription] = useState<string>('');
@@ -549,6 +566,7 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
         userId,
         subtype: subtypePost,
         previewFile,
+        comments,
       };
 
       await mutatePost(payload);
@@ -784,6 +802,40 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
             />
           </Space>
         </Row>
+        <br />
+        <div style={{ paddingLeft: 20, paddingTop: 20, width: '100%' }}>
+          <h2>Comments</h2>
+          <br />
+          <Space direction="vertical" style={{ width: '100%' }}>
+            {comments.map((comment, index) => (
+              <div key={index} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', width: '100%' }}>
+                <TextArea
+                  value={comment.content}
+                  onChange={(e) => onChangeConmment(e.target.value, index)}
+                  maxLength={1000}
+                  autoSize={{ minRows: 2, maxRows: 6 }}
+                  style={{ marginBottom: 10 }}
+                />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Button
+                    type="dashed"
+                    onClick={addInput}
+                    icon={<PlusOutlined />}
+                    style={{ alignSelf: 'center' }}
+                  />
+                  <Button
+                    color="danger"
+                    variant="solid"
+                    onClick={() => removeComment(index)}
+                    icon={<MinusCircleOutlined />}
+                    disabled={comments.length === 1}
+                    style={{ alignSelf: 'center' }}
+                  />
+                </div>
+              </div>
+            ))}
+          </Space>
+        </div>
       </Col>
       {contextHolderMessage}
     </Row>

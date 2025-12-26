@@ -79,7 +79,7 @@ export default function PostCard({ post }: { post: PostType }) {
     >
       <Flex wrap gap='small' vertical>
         <Flex wrap gap='middle' justify='space-between' align='center'>
-         <Subtype subtype={post.subtype} />
+          <Subtype subtype={post.subtype} />
           <span>{typeOfPost}</span>
         </Flex>
         <Flex wrap gap='middle' justify='space-between' align='center'>
@@ -88,7 +88,7 @@ export default function PostCard({ post }: { post: PostType }) {
               rows: 3
             }}
           >
-           {post.description}
+            {post.description}
           </Paragraph>
         </Flex>
         {post.previewFile && (
@@ -129,6 +129,7 @@ export default function PostCard({ post }: { post: PostType }) {
           <Row gutter={20}>
             {post.isSchedule && post.scheduleTime && dayjsClient.unix(post.scheduleTime).isAfter(dayjsClient())
               ? 
+              // add publish now later
                 <Col>
                   <Button color="primary" variant="filled">
                     <UploadOutlined />
@@ -136,14 +137,19 @@ export default function PostCard({ post }: { post: PostType }) {
                 </Col>
               : ''
             }
-
             <Col>
-              <Button color="danger" variant="solid">
+              <Button
+                color="danger"
+                variant="solid"
+                onClick={e => {
+                  e.stopPropagation();
+                  console.log('hello');
+                }}
+              >
                 <DeleteOutlined />
               </Button>
             </Col>
           </Row>
-
         </Flex>
       </Flex>
     </Card>
