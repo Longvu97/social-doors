@@ -11,8 +11,8 @@ import s3Client from '@/lib/aws/s3Server';
 import { PostType } from '@/const/types/post.type';
 import { BUCKET_NAME, ONE_HOUR } from '@/const/settings';
 
-export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
-  const { id } = await params;
+export async function GET(_: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params;
   try {
     await dbConnect();
 
@@ -35,18 +35,24 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
     }
 
     if (post.files.length) {
-      await Promise.all(post.files.map(async (file) => {
-        const { name } = file;
-        const filename = `${userId}/${post.uploadId}/${name}`;
+      await Promise.all(
+        post.files.map(async (file) => {
+          const { name } = file;
+          const filename = `${userId}/${post.uploadId}/${name}`;
 
-        const command = new GetObjectCommand({
-          Bucket: BUCKET_NAME,
-          Key: filename,
-        });
+          const command = new GetObjectCommand({
+            Bucket: BUCKET_NAME,
+            Key: filename,
+          });
 
-        const s3url = await getSignedUrl(s3Client, command, { expiresIn: ONE_HOUR });
-        file.url = s3url;
-      }))
+          const s3url = await getSignedUrl(
+            s3Client,
+            command,
+            { expiresIn: ONE_HOUR }
+          );
+          file.url = s3url;
+        })
+      );
     }
 
     if (post.previewFile) {
@@ -61,7 +67,9 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
       post.previewFile = s3url;
     }
 
-    const connectorIds = Object.keys(post.connectors).map((connId) => new Types.ObjectId(connId));
+    const connectorIds = Object.keys(post.connectors).map(
+      (connId) => new Types.ObjectId(connId)
+    );
 
     const connectors = await Entity.find(
       {
@@ -92,7 +100,7 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
       });
 
       if (!conn) {
-        return false;
+        return NextResponse.json({ error: 'Connector not found' }, { status: 404 });
       }
 
       delete conn._id;
@@ -101,8 +109,8 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
         ...data,
         ...(conn || {}),
         id: connId,
-      })
-    };
+      });
+    }
 
     return NextResponse.json({
       ...post,
@@ -110,6 +118,6 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
     });
   } catch (err) {
     console.log(err);
-    return new NextResponse(`Error response ${err}`);
+    return NextResponse.json({ error: `Error: ${err}` }, { status: 500 });
   }
 }

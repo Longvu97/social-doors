@@ -1,7 +1,7 @@
 'use client'
 
 import { SelectOutlined } from '@ant-design/icons';
-import { Button, Image, Modal, UploadFile } from 'antd';
+import { Button, Modal, UploadFile } from 'antd';
 import { useCallback, memo, useRef } from 'react';
 
 type PickThumbnailType = {

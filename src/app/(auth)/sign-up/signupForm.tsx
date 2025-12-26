@@ -32,7 +32,9 @@ export default function SignupView() {
     let result;
     try {
       result = await response.json();
-    } catch (e) {
+    } catch (error) {
+      console.log('sign up', 'error', error);
+      
       message.error('Unexpected server error');
       setLoading(false);
       return;
