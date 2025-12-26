@@ -1,4 +1,4 @@
-import { BaseConnectorType, ConnectorStatusType, SubtypeType } from "./connector.type"
+import { BaseConnectorType, SubtypeType } from "./connector.type"
 
 export type SelectDescriptionBySubtypeType = {
   value: SubtypeType | 'all';

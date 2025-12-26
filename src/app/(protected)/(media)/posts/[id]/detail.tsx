@@ -125,7 +125,7 @@ export default function Detail({ post }: { post: PostDetailType }) {
             showCount
             autoSize={{ minRows: 5 }}
             size="middle"
-            onChange={(e) => {}}
+            // onChange={(e) => {}}
           />
         </Flex>
       </Col>
