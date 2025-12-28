@@ -12,7 +12,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from 'next/navigation';
 import { Upload as UploadStorage } from "@aws-sdk/lib-storage";
 
-import { BUCKET_NAME, CONNECTOR_POST_STATUS, MAX_FILES_BY_POST_SUBTYPE, ONE_HOUR, POST_SUBTYPES, SUPPORT_TYPES } from "@/const/settings";
+import { BUCKET_NAME, COMMENT_LIMIT, CONNECTOR_POST_STATUS, MAX_FILES_BY_POST_SUBTYPE, ONE_HOUR, POST_SUBTYPES, SUPPORT_TYPES } from "@/const/settings";
 import AvatarConnector from "@/components/AvatarConnector";
 import { mutatePost } from "@/actions/post";
 import { s3Client } from "@/lib/aws/s3Client";
@@ -141,7 +141,7 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
 
   const [comments, setComments] = useState<{ content: string }[]>([{ content: '' }]);
 
-  const addInput = () => {
+  const addComment = () => {
     setComments([...comments, { content: '' }]);
   };
 
@@ -817,12 +817,15 @@ export default function CreatePostView({ type: subtypePost }: { type: SubtypePos
                   style={{ marginBottom: 10 }}
                 />
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <Button
-                    type="dashed"
-                    onClick={addInput}
-                    icon={<PlusOutlined />}
-                    style={{ alignSelf: 'center' }}
-                  />
+                  {index === comments.length - 1 && (
+                    <Button
+                      type="dashed"
+                      onClick={addComment}
+                      icon={<PlusOutlined />}
+                      style={{ alignSelf: 'center' }}
+                      disabled={comments.length >= COMMENT_LIMIT}
+                    />
+                  )}
                   <Button
                     color="danger"
                     variant="solid"

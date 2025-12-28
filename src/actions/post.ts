@@ -5,7 +5,7 @@ import { Types } from 'mongoose';
 import { requireAuthAPI } from '@/lib/auth-utils';
 import Entity from '@/lib/modals/entity';
 import dbConnect from '@/lib/MongodbConnection';
-import { POST_SUBTYPES, SUPPORT_TYPES } from '@/const/settings';
+import { COMMENT_LIMIT, POST_SUBTYPES, SUPPORT_TYPES } from '@/const/settings';
 import { PostType } from '@/const/types/post.type';
 import { triggerPublish } from '@/lib/utils/post';
 
@@ -13,6 +13,10 @@ export async function mutatePost(payload: PostType) {
   const auth = await requireAuthAPI();
   if (auth.error) {
     throw new Error(auth.error);
+  }
+
+  if (payload.comments.length > COMMENT_LIMIT) {
+    throw new Error('Comment list is greater than limit');
   }
 
   const newPayload = {

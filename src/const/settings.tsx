@@ -25,6 +25,8 @@ export const PUBLISH_QUEUES: Record<SubtypeType, string> = {
 
 export const ONE_HOUR = 3600;
 
+export const COMMENT_LIMIT = 5;
+
 export const BUCKET_NAME = `social-doors-post-${ENV}`;
 
 export const EVENT_SCHEDULER = `arn:aws:events:${AWS_REGION}:${AWS_ACCOUNT_ID}:event-bus/social-doors-event-bus-${ENV}`
@@ -65,31 +67,31 @@ export const SIDEBAR: SidebarItem[] = [
   },
 ];
 
-export const CONNECTOR_STATUSES = {
-  AUTHORIZED: 'Authorized',
-  UNAUTHORIZED: 'UnAuthorized',
+export enum CONNECTOR_STATUSES {
+  AUTHORIZED = 'Authorized',
+  UNAUTHORIZED = 'UnAuthorized',
 };
 
-export const SUPPORT_SUBTYPES = {
-  FACEBOOK: 'facebook',
-  THREADS: 'threads',
+export enum SUPPORT_SUBTYPES {
+  FACEBOOK = 'facebook',
+  THREADS = 'threads',
 };
 
-export const SUPPORT_TYPES = {
-  CONNECTOR: 'connector',
-  POST: 'post',
-  USER: 'user',
+export enum SUPPORT_TYPES {
+  CONNECTOR = 'connector',
+  POST = 'post',
+  USER = 'user',
 };
 
-export const CONNECTOR_POST_STATUS: Record<string, ConnectorPostStatusTypes> = {
-  FAILED: 'failed',
-  PROCCESSING: 'processing',
-  DONE: 'done',
-};
+export enum CONNECTOR_POST_STATUS {
+  FAILED = 'failed',
+  PROCCESSING = 'processing',
+  DONE = 'done',
+}
 
-export const POST_SUBTYPES: Record<string, SubtypePostTypes> = {
-  POST: 'post',
-  VIDEO: 'video',
+export enum POST_SUBTYPES {
+  POST = 'post',
+  VIDEO = 'video',
 };
 
 export const MAX_FILES_BY_POST_SUBTYPE: Record<SubtypePostTypes, { maxFiles: number, accept: string}> = {
