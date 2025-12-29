@@ -75,7 +75,7 @@ declare global {
 ===================== */
 
 const SCOPES =
-  'email,public_profile,pages_show_list,pages_manage_posts,pages_read_engagement';
+  'email,public_profile,pages_show_list,pages_manage_posts,pages_read_engagement,pages_manage_engagement';
 
 /* =====================
    Helpers

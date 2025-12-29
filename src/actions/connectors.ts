@@ -45,6 +45,8 @@ export async function mutateConnector(payload: ConnectorType, credentials: Crede
     throw new Error(auth.error);
   }
 
+  const userId = new Types.ObjectId(auth.session?.user.id);
+
   await dbConnect();
 
   if (payload.id) {
@@ -60,6 +62,7 @@ export async function mutateConnector(payload: ConnectorType, credentials: Crede
         name: newCredential.name,
         avatar: newAvatar,
         accessToken: newCredential.access_token,
+        userId,
       };
     }
 
@@ -77,7 +80,7 @@ export async function mutateConnector(payload: ConnectorType, credentials: Crede
           avatar,
           status: CONNECTOR_STATUSES.AUTHORIZED,
           platformId: credential.id,
-          userId: new Types.ObjectId(auth.session?.user.id),
+          userId,
         };
 
         if (payload.subtype === SUPPORT_SUBTYPES.FACEBOOK) {
